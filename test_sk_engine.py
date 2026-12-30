@@ -711,3 +711,23 @@ class RandfallTests(BewertungsBasis):
         neu = self.store.new_round(aid)
         self.assertIsNone(self.store.decision(neu)["proposals"][0]["author"])
         self.assertIsNone(self.oeffnen().recovered)
+
+    def test_kuerzel_mit_scharfem_s(self):
+        namen = ("Ssb", "Sa", "ßa")
+        k = sk_engine.initials([{"id": n, "name": n} for n in namen])
+        self.assertEqual(len({x.casefold() for x in k.values()}), 3)
+
+    def test_anlegen_und_erste_eingabe_gemeinsam(self):
+        vorher = len(self.store.open_decisions())
+        self.fehler("proposal_title_empty", self.store.create_with,
+                    lambda d: self.store.add_proposal(d, ""))
+        self.assertEqual(len(self.store.open_decisions()), vorher)
+        with mock.patch("sk_engine.os.replace", side_effect=[OSError(28, "voll")]):
+            self.fehler("save_failed", self.store.create_with, lambda d: self.store.add_proposal(d, "Kino"))
+        self.assertEqual(len(self.store.open_decisions()), vorher)
+        with mock.patch("sk_engine.os.replace", wraps=os.replace) as ersetzen:
+            d = self.store.create_with(lambda d: self.store.add_proposal(d, "Kino"))
+        self.assertEqual(ersetzen.call_count, 1, "nur ein Speichervorgang")
+        self.assertEqual(self.oeffnen().decision(d)["proposals"][0]["title"], "Kino")
+        self.store.set_question(d, "Wohin?")
+        self.assertEqual(self.oeffnen().decision(d)["question"], "Wohin?")

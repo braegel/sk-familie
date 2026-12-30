@@ -29,6 +29,7 @@ Store(path=None, reserved_titles=())
     open_decisions()              neueste zuerst
     decision(id)
     create_decision(question="")  -> id; alle Profile sind anwesend
+    create_with(aktion)           -> id; anlegen und erste Eingabe in einem Schritt
     set_question(id, text) / set_scale(id, "quick"|"exact")
     set_visibility(id, "hidden"|"live") / delete_decision(id)
 
@@ -110,19 +111,25 @@ def _new_id():
 
 
 def _change(method):
-    """Macht eine Methode zur Transaktion: ganz oder gar nicht, danach speichern."""
+    """Macht eine Methode zur Transaktion: ganz oder gar nicht, danach speichern.
+
+    Bei verschachtelten Aufrufen speichert nur der äußerste.
+    """
 
     @functools.wraps(method)
     def wrapper(self, *args, **kwargs):
         before = copy.deepcopy(self._data)
+        self._depth += 1
         try:
             result = method(self, *args, **kwargs)
-            if self._data != before:
+            if self._depth == 1 and self._data != before:
                 self._save()
             return result
         except BaseException:
             self._data = before
             raise
+        finally:
+            self._depth -= 1
 
     return wrapper
 
@@ -240,8 +247,9 @@ def initials(people):
         options = [letter]
         if list(first.values()).count(letter) > 1:
             rest = [c.lower() for c in person["name"][1:] if c.isalnum()]
-            # Notnagel für Namen wie "A" neben "Aa": Ziffern
-            options = [letter + c for c in rest + list("1234567890")]
+            options = [letter + c for c in rest]
+        # Notnagel für Namen wie "A" neben "Aa" oder "ß" neben "Ss": Ziffern
+        options += [letter[0] + c for c in "1234567890"]
         result[pid] = next(o for o in options if o.casefold() not in used)
         used.add(result[pid].casefold())
     return result
@@ -289,6 +297,7 @@ class Store:
         self.path = os.path.realpath(path or default_path())
         self._reserved = {_key(t) for t in reserved_titles}
         self.recovered = None
+        self._depth = 0                 # Tiefe verschachtelter Änderungen
         self._data = self._load()
 
     # ---- Datei -----------------------------------------------------------
@@ -453,6 +462,13 @@ class Store:
             "ratings": {}}
         self._data["decisions"].append(decision)
         return decision["id"]
+
+    @_change
+    def create_with(self, action):
+        """Legt an und führt `action(id)` aus; scheitert das, entsteht auch nichts."""
+        did = self.create_decision()
+        action(did)
+        return did
 
     @_change
     def delete_decision(self, did):

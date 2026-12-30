@@ -1118,10 +1118,7 @@ class App:
         if did:
             return self.do(action, did)
         new = []
-        if not self.do(lambda: new.append(self.store.create_decision())):
-            return False
-        if not self.do(action, new[0]):
-            self.store.delete_decision(new[0])
+        if not self.do(lambda: new.append(self.store.create_with(action))):
             return False
         self.args["did"] = new[0]
         return True
