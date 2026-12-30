@@ -16,6 +16,9 @@ wenigsten stört, gewinnt. Kein Netz, kein Konto, nur die Python-Standardbibliot
 
 Unter [Releases](../../releases/latest) herunterladen. Python ist dafür nicht nötig.
 
+Zurzeit gibt es die Version für Macs mit Apple-Chip. Die anderen folgen; bis dahin läuft die App dort
+[mit Python](#start-mit-python).
+
 | System | Datei | So startet es |
 |---|---|---|
 | macOS, M1 und neuer | `SK-Familie-macOS-AppleSilicon.zip` | entpacken, `SK-Familie` in „Programme“ ziehen, öffnen |

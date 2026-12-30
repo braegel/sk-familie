@@ -93,4 +93,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           (cd paket && sha256sum -- * > SHA256SUMS.txt)
-          gh release create "$GITHUB_REF_NAME" paket/* --repo "$GITHUB_REPOSITORY" --generate-notes --title "SK-Familie ${GITHUB_REF_NAME#v}"
+          # Gibt es das Release schon (etwa mit einer von Hand gebauten Mac-Version), kommt der Rest dazu
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" paket/* --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" paket/* --repo "$GITHUB_REPOSITORY" --generate-notes --title "SK-Familie ${GITHUB_REF_NAME#v}"
+          fi
