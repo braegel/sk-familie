@@ -303,6 +303,18 @@ class Store:
                 return decision
         raise SKError("decision_unknown")
 
+    def _collecting(self, did):
+        decision = self._decision(did)
+        if decision["phase"] != "collect":
+            raise SKError("not_collecting")
+        return decision
+
+    def _rating(self, did):
+        decision = self._decision(did)
+        if decision["phase"] != "rate":
+            raise SKError("not_rating")
+        return decision
+
     def open_decisions(self):
         return copy.deepcopy(self._data["decisions"][::-1])
 
@@ -336,19 +348,25 @@ class Store:
 
     @_change
     def set_question(self, did, text):
-        self._decision(did)["question"] = self._check_question(text)
+        self._collecting(did)["question"] = self._check_question(text)
 
     @_change
     def set_scale(self, did, scale):
         if scale not in SCALES:
             raise SKError("setting_invalid", key="scale")
-        self._decision(did)["scale"] = scale
+        decision = self._decision(did)
+        if decision["ratings"] and decision["scale"] != scale:
+            raise SKError("scale_locked")
+        decision["scale"] = scale
 
     @_change
     def set_visibility(self, did, visibility):
         if visibility not in VISIBILITIES:
             raise SKError("setting_invalid", key="visibility")
-        self._decision(did)["visibility"] = visibility
+        decision = self._decision(did)
+        if decision["ratings"] and decision["visibility"] != visibility:
+            raise SKError("visibility_locked")
+        decision["visibility"] = visibility
 
     # ---- Vorschläge ------------------------------------------------------
     @staticmethod
@@ -382,7 +400,7 @@ class Store:
 
     @_change
     def add_proposal(self, did, title, description="", author=None):
-        decision = self._decision(did)
+        decision = self._collecting(did)
         proposal = {"id": _new_id(), "title": self._check_title(decision, title),
                     "description": self._check_description(description),
                     "author": self._check_author(author), "null": False}
@@ -391,7 +409,7 @@ class Store:
 
     @_change
     def update_proposal(self, did, vid, title=None, description=None, author=_KEEP):
-        decision = self._decision(did)
+        decision = self._collecting(did)
         proposal = self._proposal(decision, vid)
         if proposal["null"]:
             raise SKError("null_protected")
@@ -404,7 +422,7 @@ class Store:
 
     @_change
     def delete_proposal(self, did, vid):
-        decision = self._decision(did)
+        decision = self._collecting(did)
         proposal = self._proposal(decision, vid)
         if proposal["null"]:
             raise SKError("null_protected")
@@ -417,3 +435,46 @@ class Store:
         self._profile(pid)
         chosen = set(decision["present"]) - {pid} | ({pid} if present else set())
         decision["present"] = [p["id"] for p in self._data["profiles"] if p["id"] in chosen]
+
+    # ---- Phasen ----------------------------------------------------------
+    @_change
+    def start_rating(self, did):
+        decision = self._collecting(did)
+        if not decision["question"]:
+            raise SKError("question_empty")
+        if len(decision["proposals"]) < 2:
+            raise SKError("no_own_proposal")
+        if len(decision["present"]) < MIN_PEOPLE:
+            raise SKError("too_few_present", min=MIN_PEOPLE)
+        decision["phase"] = "rate"
+
+    @_change
+    def back_to_collect(self, did):
+        decision = self._rating(did)
+        if decision["ratings"]:
+            raise SKError("already_rated")
+        decision["phase"] = "collect"
+
+    # ---- Bewerten --------------------------------------------------------
+    @_change
+    def rate(self, did, pid, vid, value):
+        decision = self._rating(did)
+        if pid not in decision["present"]:
+            raise SKError("person_not_present")
+        self._proposal(decision, vid)
+        if not _is_int(value, 0, SCALES[decision["scale"]]):
+            raise SKError("rating_invalid", max=SCALES[decision["scale"]])
+        decision["ratings"].setdefault(pid, {})[vid] = value
+
+    def own_ratings(self, did, pid):
+        return dict(self._decision(did)["ratings"].get(pid, {}))
+
+    def progress(self, did):
+        decision = self._decision(did)
+        count = len(decision["proposals"])
+        rated = {pid: len(decision["ratings"].get(pid, {})) for pid in decision["present"]}
+        open_ = [pid for pid in decision["present"] if rated[pid] < count]
+        return {"done": [pid for pid in decision["present"] if rated[pid] == count],
+                "open": open_, "next": open_[0] if open_ else None,
+                "rated": sum(rated.values()), "total": count * len(rated),
+                "complete": decision["phase"] == "rate" and not open_}

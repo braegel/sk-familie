@@ -237,3 +237,107 @@ class SammelTests(Basis):
         self.assertNotIn(self.p["Anna"], self.store.decision(self.d)["present"])
         self.store.set_present(self.d, self.p["Anna"], True)
         self.assertEqual(self.store.decision(self.d)["present"], list(self.p.values()))
+
+
+# Werte aus den Abnahmeszenarien: Reihenfolge Anna, Ben, Mia
+SZENARIO_1 = {"Schwimmbad": (0, 2, 0), "Wandern": (1, 1, 2), "Kino": (1, 0, 1), "": (1, 1, 1)}
+SZENARIO_2 = {"Schwimmbad": (0, 9, 1), "Wandern": (4, 3, 8), "Kino": (2, 3, 4), "": (5, 5, 6)}
+
+
+class BewertungsBasis(Basis):
+    """Entscheidung mit drei Vorschlägen; Tom ist nicht dabei."""
+
+    def setUp(self):
+        super().setUp()
+        self.d = self.anlegen()
+
+    def anlegen(self, scale="quick", visibility="hidden", start=True):
+        d = self.store.create_decision("Was machen wir am Samstag?")
+        self.store.set_scale(d, scale)
+        self.store.set_visibility(d, visibility)
+        for titel in ("Schwimmbad", "Wandern", "Kino"):
+            self.store.add_proposal(d, titel)
+        self.store.set_present(d, self.p["Tom"], False)
+        if start:
+            self.store.start_rating(d)
+        return d
+
+    def v(self, titel, d=None):
+        """id eines Vorschlags; "" steht für die Null-Lösung."""
+        return {x["title"]: x["id"] for x in self.store.decision(d or self.d)["proposals"]}[titel]
+
+    def fuellen(self, tabelle, d=None, wer=("Anna", "Ben", "Mia")):
+        d = d or self.d
+        for titel, werte in tabelle.items():
+            for name, wert in zip(("Anna", "Ben", "Mia"), werte):
+                if name in wer:
+                    self.store.rate(d, self.p[name], self.v(titel, d), wert)
+
+
+class PhasenTests(BewertungsBasis):
+    def test_voraussetzungen_fuer_bewerten(self):
+        d = self.store.create_decision()
+        self.fehler("question_empty", self.store.start_rating, d)
+        self.store.set_question(d, "Wohin?")
+        self.fehler("no_own_proposal", self.store.start_rating, d)
+        self.store.add_proposal(d, "Kino")
+        for n in ("Ben", "Mia", "Tom"):
+            self.store.set_present(d, self.p[n], False)
+        self.fehler("too_few_present", self.store.start_rating, d)
+        self.store.set_present(d, self.p["Ben"], True)
+        self.store.start_rating(d)
+        self.assertEqual(self.store.decision(d)["phase"], "rate")
+
+    def test_vorschlaege_sind_beim_bewerten_fest(self):
+        kino = self.v("Kino")
+        self.fehler("not_collecting", self.store.add_proposal, self.d, "Neu")
+        self.fehler("not_collecting", self.store.update_proposal, self.d, kino, title="Neu")
+        self.fehler("not_collecting", self.store.delete_proposal, self.d, kino)
+        self.fehler("not_collecting", self.store.set_question, self.d, "Neu")
+        self.fehler("not_collecting", self.store.start_rating, self.d)
+
+    def test_zurueck_nur_ohne_bewertung(self):
+        self.store.back_to_collect(self.d)
+        self.assertEqual(self.store.decision(self.d)["phase"], "collect")
+        self.fehler("not_rating", self.store.back_to_collect, self.d)
+        self.store.start_rating(self.d)
+        self.store.rate(self.d, self.p["Anna"], self.v("Kino"), 0)
+        self.fehler("already_rated", self.store.back_to_collect, self.d)
+
+    def test_skala_und_sichtbarkeit_nach_erster_bewertung_fest(self):
+        self.store.set_scale(self.d, "exact")
+        self.store.rate(self.d, self.p["Anna"], self.v("Kino"), 7)
+        self.fehler("scale_locked", self.store.set_scale, self.d, "quick")
+        self.fehler("visibility_locked", self.store.set_visibility, self.d, "live")
+
+
+class BewertenTests(BewertungsBasis):
+    def test_nur_anwesende_nur_beim_bewerten(self):
+        self.fehler("person_not_present", self.store.rate, self.d, self.p["Tom"], self.v("Kino"), 1)
+        self.fehler("person_not_present", self.store.rate, self.d, "x", self.v("Kino"), 1)
+        self.fehler("proposal_unknown", self.store.rate, self.d, self.p["Ben"], "x", 1)
+        d = self.anlegen(start=False)
+        self.fehler("not_rating", self.store.rate, d, self.p["Ben"], self.v("Kino", d), 1)
+
+    def test_nur_ganzzahlen_der_skala(self):
+        kino, genau = self.v("Kino"), self.anlegen("exact")
+        for wert in (-1, 3, 1.0, "1", True, None):
+            self.fehler("rating_invalid", self.store.rate, self.d, self.p["Ben"], kino, wert)
+        for wert in (-1, 11, 9.5):
+            self.fehler("rating_invalid", self.store.rate, genau, self.p["Ben"], self.v("Kino", genau), wert)
+        self.store.rate(genau, self.p["Ben"], self.v("Kino", genau), 10)
+
+    def test_ueberschreibbar(self):
+        self.store.rate(self.d, self.p["Ben"], self.v("Kino"), 1)
+        self.store.rate(self.d, self.p["Ben"], self.v("Kino"), 2)
+        self.assertEqual(self.store.own_ratings(self.d, self.p["Ben"]), {self.v("Kino"): 2})
+
+    def test_fortschritt(self):
+        self.fuellen(SZENARIO_1, wer=("Ben",))
+        self.store.rate(self.d, self.p["Mia"], self.v("Kino"), 1)
+        self.assertEqual(self.store.progress(self.d), {
+            "done": [self.p["Ben"]], "open": [self.p["Anna"], self.p["Mia"]],
+            "next": self.p["Anna"], "rated": 5, "total": 12, "complete": False})
+        self.fuellen(SZENARIO_1)
+        f = self.store.progress(self.d)
+        self.assertEqual((f["complete"], f["next"], f["rated"]), (True, None, 12))
