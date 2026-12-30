@@ -67,7 +67,8 @@ SCALES = {"quick": 2, "exact": 10}      # Skala -> höchster Wert
 VISIBILITIES = ("hidden", "live")
 LANGUAGES = ("de", "en")
 MIN_PEOPLE, MAX_PEOPLE = 2, 10
-MAX_NAME = 20
+MAX_NAME, MAX_TITLE, MAX_QUESTION, MAX_DESCRIPTION = 20, 80, 140, 300
+_KEEP = object()                        # Kennzeichen für "nicht ändern"
 
 
 class SKError(Exception):
@@ -134,7 +135,7 @@ def _empty_data():
     return {"schema_version": SCHEMA_VERSION,
             "settings": {"language": "de", "default_scale": "quick", "threshold": 8,
                          "default_visibility": "hidden"},
-            "profiles": []}
+            "profiles": [], "decisions": []}
 
 
 def _is_int(value, low, high):
@@ -286,4 +287,133 @@ class Store:
 
     @_change
     def delete_profile(self, pid):
-        self._data["profiles"].remove(self._profile(pid))
+        profile = self._profile(pid)
+        if self._profile_in_use(pid):
+            raise SKError("profile_in_use", name=profile["name"])
+        self._data["profiles"].remove(profile)
+
+    def _profile_in_use(self, pid):
+        return any(pid in d["present"] or any(v["author"] == pid for v in d["proposals"])
+                   for d in self._data["decisions"])
+
+    # ---- Offene Entscheidungen -------------------------------------------
+    def _decision(self, did):
+        for decision in self._data["decisions"]:
+            if decision["id"] == did:
+                return decision
+        raise SKError("decision_unknown")
+
+    def open_decisions(self):
+        return copy.deepcopy(self._data["decisions"][::-1])
+
+    def decision(self, did):
+        return copy.deepcopy(self._decision(did))
+
+    @staticmethod
+    def _check_question(text):
+        text = _clean(text)
+        if len(text) > MAX_QUESTION:
+            raise SKError("question_too_long", max=MAX_QUESTION)
+        return text
+
+    @_change
+    def create_decision(self, question=""):
+        settings = self._data["settings"]
+        decision = {
+            "id": _new_id(), "question": self._check_question(question), "created": _now(),
+            "round": 1, "previous": None, "phase": "collect",
+            "scale": settings["default_scale"], "visibility": settings["default_visibility"],
+            "present": [p["id"] for p in self._data["profiles"]],
+            "proposals": [{"id": _new_id(), "title": "", "description": "", "author": None,
+                           "null": True}],
+            "ratings": {}}
+        self._data["decisions"].append(decision)
+        return decision["id"]
+
+    @_change
+    def delete_decision(self, did):
+        self._data["decisions"].remove(self._decision(did))
+
+    @_change
+    def set_question(self, did, text):
+        self._decision(did)["question"] = self._check_question(text)
+
+    @_change
+    def set_scale(self, did, scale):
+        if scale not in SCALES:
+            raise SKError("setting_invalid", key="scale")
+        self._decision(did)["scale"] = scale
+
+    @_change
+    def set_visibility(self, did, visibility):
+        if visibility not in VISIBILITIES:
+            raise SKError("setting_invalid", key="visibility")
+        self._decision(did)["visibility"] = visibility
+
+    # ---- Vorschläge ------------------------------------------------------
+    @staticmethod
+    def _proposal(decision, vid):
+        for proposal in decision["proposals"]:
+            if proposal["id"] == vid:
+                return proposal
+        raise SKError("proposal_unknown")
+
+    def _check_title(self, decision, title, own_id=None):
+        title = _clean(title)
+        if not title:
+            raise SKError("proposal_title_empty")
+        if len(title) > MAX_TITLE:
+            raise SKError("proposal_title_too_long", max=MAX_TITLE)
+        taken = {_key(v["title"]) for v in decision["proposals"]
+                 if v["id"] != own_id and not v["null"]}
+        if _key(title) in taken | self._reserved:
+            raise SKError("proposal_title_taken", title=title)
+        return title
+
+    @staticmethod
+    def _check_description(text):
+        text = _clean(text)
+        if len(text) > MAX_DESCRIPTION:
+            raise SKError("description_too_long", max=MAX_DESCRIPTION)
+        return text
+
+    def _check_author(self, author):
+        return None if author is None else self._profile(author)["id"]
+
+    @_change
+    def add_proposal(self, did, title, description="", author=None):
+        decision = self._decision(did)
+        proposal = {"id": _new_id(), "title": self._check_title(decision, title),
+                    "description": self._check_description(description),
+                    "author": self._check_author(author), "null": False}
+        decision["proposals"].insert(-1, proposal)      # Null-Lösung bleibt hinten
+        return proposal["id"]
+
+    @_change
+    def update_proposal(self, did, vid, title=None, description=None, author=_KEEP):
+        decision = self._decision(did)
+        proposal = self._proposal(decision, vid)
+        if proposal["null"]:
+            raise SKError("null_protected")
+        if title is not None:
+            proposal["title"] = self._check_title(decision, title, vid)
+        if description is not None:
+            proposal["description"] = self._check_description(description)
+        if author is not _KEEP:
+            proposal["author"] = self._check_author(author)
+
+    @_change
+    def delete_proposal(self, did, vid):
+        decision = self._decision(did)
+        proposal = self._proposal(decision, vid)
+        if proposal["null"]:
+            raise SKError("null_protected")
+        decision["proposals"].remove(proposal)
+
+    # ---- Anwesenheit -----------------------------------------------------
+    @_change
+    def set_present(self, did, pid, present, drop_ratings=False):
+        decision = self._decision(did)
+        self._profile(pid)
+        chosen = set(decision["present"]) - {pid} | ({pid} if present else set())
+        decision["present"] = [p["id"] for p in self._data["profiles"] if p["id"] in chosen]

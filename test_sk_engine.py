@@ -149,3 +149,91 @@ class EinstellungsTests(Basis):
                 self.fehler("setting_invalid", self.store.update_settings, **schlecht)
         self.fehler("setting_invalid", self.store.update_settings, language="en", threshold=99)
         self.assertEqual(self.store.settings()["language"], "de", "ganz oder gar nicht")
+
+
+class SammelTests(Basis):
+    def setUp(self):
+        super().setUp()
+        self.d = self.store.create_decision("Was machen wir am Samstag?")
+
+    def titel(self):
+        return [v["title"] for v in self.store.decision(self.d)["proposals"]]
+
+    def null_id(self):
+        return [v["id"] for v in self.store.decision(self.d)["proposals"] if v["null"]][0]
+
+    def test_neue_entscheidung_vorbelegt(self):
+        d = self.store.decision(self.d)
+        self.assertEqual(d["phase"], "collect")
+        self.assertEqual(d["present"], list(self.p.values()), "alle sind vorausgewählt")
+        self.assertEqual((d["scale"], d["visibility"], d["round"]), ("quick", "hidden", 1))
+        self.store.update_settings(default_scale="exact", default_visibility="live")
+        d = self.store.decision(self.store.create_decision())
+        self.assertEqual((d["scale"], d["visibility"], d["question"]), ("exact", "live", ""))
+
+    def test_null_loesung_automatisch_und_geschuetzt(self):
+        vorschlaege = self.store.decision(self.d)["proposals"]
+        self.assertEqual([v["null"] for v in vorschlaege], [True])
+        self.fehler("null_protected", self.store.delete_proposal, self.d, self.null_id())
+        self.fehler("null_protected", self.store.update_proposal, self.d, self.null_id(), title="X")
+
+    def test_vorschlag_anlegen_aendern_loeschen(self):
+        a = self.store.add_proposal(self.d, " Kino ", " im  Ort ", self.p["Tom"])
+        b = self.store.add_proposal(self.d, "Wandern")
+        v = self.store.decision(self.d)["proposals"]
+        self.assertEqual([x["title"] for x in v], ["Kino", "Wandern", ""], "Null-Lösung steht am Ende")
+        self.assertEqual((v[0]["description"], v[0]["author"], v[1]["author"]),
+                         ("im Ort", self.p["Tom"], None))
+        self.store.update_proposal(self.d, a, title="KINO", description="", author=None)
+        v = self.store.decision(self.d)["proposals"][0]
+        self.assertEqual((v["title"], v["description"], v["author"]), ("KINO", "", None))
+        self.store.delete_proposal(self.d, b)
+        self.assertEqual(self.titel(), ["KINO", ""])
+        self.fehler("proposal_unknown", self.store.delete_proposal, self.d, b)
+
+    def test_titel_pflicht_keine_dubletten(self):
+        self.store.add_proposal(self.d, "Kino")
+        b = self.store.add_proposal(self.d, "Wandern")
+        self.fehler("proposal_title_empty", self.store.add_proposal, self.d, "  ")
+        self.fehler("proposal_title_taken", self.store.add_proposal, self.d, " kino ")
+        self.fehler("proposal_title_taken", self.store.update_proposal, self.d, b, title="KINO")
+        self.fehler("proposal_title_taken", self.store.add_proposal, self.d, NULL_DE.upper())
+        self.fehler("proposal_title_taken", self.store.add_proposal, self.d, NULL_EN)
+        self.fehler("proposal_title_too_long", self.store.add_proposal, self.d, "x" * 81)
+        self.fehler("description_too_long", self.store.add_proposal, self.d, "A", "x" * 301)
+        self.fehler("profile_unknown", self.store.add_proposal, self.d, "A", "", "niemand")
+
+    def test_frage_setzen(self):
+        self.store.set_question(self.d, "  Wohin? ")
+        self.assertEqual(self.store.decision(self.d)["question"], "Wohin?")
+        self.fehler("question_too_long", self.store.set_question, self.d, "x" * 141)
+
+    def test_offene_entscheidungen_und_loeschen(self):
+        neu = self.store.create_decision("Zweite")
+        self.assertEqual([d["id"] for d in self.store.open_decisions()], [neu, self.d])
+        self.store.delete_decision(neu)
+        self.fehler("decision_unknown", self.store.decision, neu)
+        self.assertEqual(len(self.oeffnen().open_decisions()), 1)
+
+    def test_skala_und_sichtbarkeit_waehlen(self):
+        self.store.set_scale(self.d, "exact")
+        self.store.set_visibility(self.d, "live")
+        d = self.store.decision(self.d)
+        self.assertEqual((d["scale"], d["visibility"]), ("exact", "live"))
+        self.fehler("setting_invalid", self.store.set_scale, self.d, "x")
+        self.fehler("setting_invalid", self.store.set_visibility, self.d, "x")
+
+    def test_loeschschutz_fuer_profile(self):
+        self.fehler("profile_in_use", self.store.delete_profile, self.p["Tom"])
+        self.store.set_present(self.d, self.p["Tom"], False)
+        v = self.store.add_proposal(self.d, "Kino", author=self.p["Tom"])
+        self.fehler("profile_in_use", self.store.delete_profile, self.p["Tom"])
+        self.store.update_proposal(self.d, v, author=None)
+        self.store.delete_profile(self.p["Tom"])
+
+    def test_anwesenheit_behaelt_reihenfolge(self):
+        self.store.set_present(self.d, self.p["Anna"], False)
+        self.store.set_present(self.d, self.p["Anna"], False)
+        self.assertNotIn(self.p["Anna"], self.store.decision(self.d)["present"])
+        self.store.set_present(self.d, self.p["Anna"], True)
+        self.assertEqual(self.store.decision(self.d)["present"], list(self.p.values()))
