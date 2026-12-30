@@ -4,7 +4,35 @@ Eine kleine Desktop-App, mit der eine Familie am Tisch schnell entscheidet. Gefr
 „Was gefällt dir am besten?“, sondern „Wie sehr stört dich das?“. Die Idee, die alle zusammen am
 wenigsten stört, gewinnt. Kein Netz, kein Konto, nur die Python-Standardbibliothek.
 
-## Start
+![So geht's: Alle legen Steine, der kleinste Haufen gewinnt](animation/so-gehts-de.gif)
+
+*[In English](animation/so-gehts-en.gif) · die App selbst gibt es auf Deutsch und Englisch.*
+
+| Bewerten | Ergebnis |
+|---|---|
+| ![Bewerten](screenshots/bewertung.png) | ![Ergebnis](screenshots/ergebnis.png) |
+
+## Fertige Programme
+
+Unter [Releases](../../releases/latest) herunterladen. Python ist dafür nicht nötig.
+
+| System | Datei | So startet es |
+|---|---|---|
+| macOS, M1 und neuer | `SK-Familie-macOS-AppleSilicon.zip` | entpacken, `SK-Familie` in „Programme“ ziehen, öffnen |
+| macOS, Intel | `SK-Familie-macOS-Intel.zip` | wie oben |
+| Windows | `SK-Familie-Windows.exe` | doppelklicken |
+| Linux (x86_64) | `SK-Familie-Linux-x86_64.tar.gz` | entpacken, `./SK-Familie` |
+
+**Warnung beim ersten Start:** Die Programme sind nicht kostenpflichtig signiert, deshalb fragt das
+System nach.
+
+- **macOS:** Einmal öffnen und die Meldung schließen. Dann unter *Systemeinstellungen → Datenschutz &
+  Sicherheit* auf „Dennoch öffnen“ klicken.
+- **Windows:** Auf „Weitere Informationen“ und dann „Trotzdem ausführen“ klicken.
+
+Wer das nicht möchte, startet die App wie im nächsten Abschnitt direkt mit Python.
+
+## Start mit Python
 
 Nötig sind Python ab 3.9 und Tk ab 8.6.
 
@@ -51,6 +79,9 @@ python3 -m unittest test_sk_app -v
 
 Die GUI-Tests öffnen echte Fenster. Währenddessen nicht tippen. Ohne Bildschirm werden sie als
 übersprungen gemeldet; unter Linux hilft `xvfb-run -a`.
+
+Bei jedem Push laufen die Tests auf macOS, Windows und Linux (GitHub Actions) und die Programme
+werden gebaut. Ein Tag wie `v1.0.0` veröffentlicht sie als Release.
 
 Aufbau: `sk_engine.py` enthält Fachlogik und Daten, `sk_app.py` die Oberfläche und alle Texte.
 

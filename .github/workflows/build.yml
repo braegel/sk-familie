@@ -1,0 +1,96 @@
+# Testet auf allen Systemen und baut die Programme. Ein Tag wie v1.0.0 veröffentlicht sie.
+name: Tests und Programme
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bauen:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: macos-15, name: macOS-AppleSilicon, icon: icon.icns}
+          - {os: macos-15-intel, name: macOS-Intel, icon: icon.icns}
+          - {os: windows-2022, name: Windows, icon: icon.ico}
+          - {os: ubuntu-22.04, name: Linux, icon: icon.png}
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Bildschirm für Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq xvfb fonts-dejavu-core
+          Xvfb :99 -screen 0 1600x1000x24 &
+          echo "DISPLAY=:99" >> "$GITHUB_ENV"
+      - name: Tk-Version
+        run: python -c "import sys, tkinter; print(sys.version, 'Tk', tkinter.Tcl().eval('info patchlevel'))"
+      - name: Engine-Tests
+        run: python -m unittest test_sk_engine
+      - name: GUI-Tests
+        run: python -m unittest test_sk_app -v
+      - name: Programm bauen
+        run: |
+          python -m pip install -q pyinstaller==6.22.3
+          extra=()
+          [ "$RUNNER_OS" = macOS ] && extra=(--osx-bundle-identifier io.github.braegel.sk-familie)
+          [ "$RUNNER_OS" != macOS ] && extra=(--onefile)
+          python -m PyInstaller --noconfirm --windowed --name SK-Familie --icon "icon/${{ matrix.icon }}" "${extra[@]}" sk_app.py
+      - name: Startet das fertige Programm?
+        env:
+          SK_FAMILY_DATA: ${{ runner.temp }}/selbsttest.json
+        run: |
+          case "$RUNNER_OS" in
+            macOS) dist/SK-Familie.app/Contents/MacOS/SK-Familie --selbsttest ;;
+            Windows) dist/SK-Familie.exe --selbsttest ;;
+            Linux) dist/SK-Familie --selbsttest ;;
+          esac
+      - name: Verpacken
+        run: |
+          mkdir paket
+          case "$RUNNER_OS" in
+            macOS) ditto -c -k --keepParent dist/SK-Familie.app "paket/SK-Familie-${{ matrix.name }}.zip" ;;
+            Windows) cp dist/SK-Familie.exe paket/SK-Familie-Windows.exe ;;
+            Linux) tar -czf paket/SK-Familie-Linux-x86_64.tar.gz -C dist SK-Familie ;;
+          esac
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }}
+          path: paket/*
+          if-no-files-found: error
+
+  veroeffentlichen:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: bauen
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: paket
+          merge-multiple: true
+      - name: Release anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd paket && sha256sum -- * > SHA256SUMS.txt)
+          gh release create "$GITHUB_REF_NAME" paket/* --repo "$GITHUB_REPOSITORY" --generate-notes --title "SK-Familie ${GITHUB_REF_NAME#v}"

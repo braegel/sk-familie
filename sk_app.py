@@ -1970,6 +1970,10 @@ def main():
         print("SK-Familie braucht einen Bildschirm. / SK-Familie needs a display.\n(%s)" % error,
               file=sys.stderr)
         sys.exit(1)
+    if "--selbsttest" in sys.argv:      # prüft beim Bauen, ob das fertige Programm wirklich startet
+        app.root.update()
+        app.root.destroy()
+        return
     app.root.mainloop()
 
 
