@@ -837,3 +837,13 @@ class RobustheitTests(Bedienung):
         self.klick("Ändern", 0)
         self.klick("Archiv")
         self.assertIsNone(self.app.overlay, "Ohne Änderung keine Rückfrage")
+
+    def test_entfernen_bei_zwei_anwesenden_fragt_nach(self):
+        self.entscheidung(ohne=("Tom", "Mia"))
+        self.bewerten("Anna", (0, 1, 1, 1))
+        self.klick("Wer ist dabei?")
+        self.klick("Anna")
+        self.assertIn("Die Bewertungen von Anna werden gelöscht.", self.text())
+        self.klick("Ja, löschen")
+        self.klick("Ben")
+        self.assertIn("Eine Person muss dabei bleiben.", self.text())
