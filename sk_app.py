@@ -1198,6 +1198,7 @@ class App:
             field.bind("<Escape>", lambda e: self.cancel_edit())
         title.focus_set()
         title.icursor("end")
+        self.scroll.see(card.master)
 
     def author_choice(self, master, current, command):
         options = [(None, self.t("everyone"))] + [(p["id"], p["name"]) for p in self.store.profiles()]
