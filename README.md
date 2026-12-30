@@ -109,3 +109,9 @@ Aufbau: `sk_engine.py` enthält Fachlogik und Daten, `sk_app.py` die Oberfläche
   gibt es erst, wenn alle fertig sind.
 - **Doppelklick-Schutz:** Ein zweiter Klick an derselben Stelle zählt erst nach 0,45 Sekunden.
 - **Nur ein Fenster zur Zeit:** Laufen zwei gleichzeitig, gewinnt die letzte Speicherung.
+
+## Lizenz
+
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.de): Nutzen, ändern und weitergeben
+ist erlaubt, wenn Bernd Brägelmann als Urheber genannt wird und veränderte Fassungen unter derselben
+Lizenz stehen. Der volle Text steht in [LICENSE](LICENSE).
