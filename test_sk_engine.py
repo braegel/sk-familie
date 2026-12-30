@@ -597,3 +597,23 @@ class KorrekturTests(BewertungsBasis):
         kino = self.v("Kino")
         self.store.new_round(self.d)
         self.fehler("round_continued", self.store.correct, self.d, {self.p["Ben"]: {kino: 1}})
+
+
+class KuerzelTests(unittest.TestCase):
+    def kuerzel(self, *namen):
+        k = sk_engine.initials([{"id": n, "name": n} for n in namen])
+        return [k[n] for n in namen]
+
+    def test_ein_buchstabe_genuegt(self):
+        self.assertEqual(self.kuerzel("anna", "Ben", "Öli"), ["A", "B", "Ö"])
+
+    def test_gleiche_initiale_zwei_buchstaben(self):
+        self.assertEqual(self.kuerzel("Mia", "Max", "Ben"), ["Mi", "Ma", "B"])
+
+    def test_immer_eindeutig(self):
+        for namen in (("Mia", "Mila", "Milan", "Mika"), ("A", "Aa", "Aaa", "aaaa"),
+                      ("Al B", "Al-B", "Alb"), ("M", "Mm"), ("Anna", "Ann", "An", "A")):
+            with self.subTest(namen):
+                k = self.kuerzel(*namen)
+                self.assertEqual(len({x.casefold() for x in k}), len(namen), k)
+                self.assertTrue(all(1 <= len(x) <= 2 for x in k), k)

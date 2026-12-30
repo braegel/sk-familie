@@ -173,6 +173,22 @@ def _check_data(data):
     _check_people(data["profiles"])
 
 
+def initials(people):
+    """Ein Buchstabe je Person; bei gleicher Initiale zwei Buchstaben des Namens."""
+    first = {p["id"]: p["name"][0].upper() for p in people}
+    result, used = {}, set()
+    for person in people:
+        pid, letter = person["id"], first[person["id"]]
+        options = [letter]
+        if list(first.values()).count(letter) > 1:
+            rest = [c.lower() for c in person["name"][1:] if c.isalnum()]
+            # Notnagel für Namen wie "A" neben "Aa": Ziffern
+            options = [letter + c for c in rest + list("123456789")]
+        result[pid] = next(o for o in options if o.casefold() not in used)
+        used.add(result[pid].casefold())
+    return result
+
+
 def _evaluate(decision, people, absent, threshold, ratings, final):
     """Rechnet Summen, Ränge und Gewinner aus.
 
