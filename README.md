@@ -63,8 +63,9 @@ Aufbau: `sk_engine.py` enthält Fachlogik und Daten, `sk_app.py` die Oberfläche
 - **Titel der Null-Lösung** sind in beiden Sprachen vergeben, sonst stünde sie doppelt da.
 - **Sichtbarkeit** ist wie die Skala ab der ersten Bewertung fest, sonst ließen sich geheime Werte
   nachträglich aufdecken.
-- **Während der Bewertung bleiben mindestens 2 Personen dabei.** Muss die vorletzte weg, holt man
-  jemanden dazu oder löscht die Entscheidung.
+- **Während der Bewertung** können alle bis auf die letzte Person entfernt werden. Die Grenze von 2
+  Anwesenden gilt nur für den Start, sonst ließe sich eine Entscheidung nie abschließen.
+- **Ohne Frage geht es nicht los**, sonst wüsste im Archiv niemand mehr, worum es ging.
 - **Rückfrage beim Entfernen** lautet „Die Bewertungen von Mia werden gelöscht“ statt „Ihre
   Bewertungen“, weil die App das Geschlecht nicht kennt.
 - **„Vorschläge verbessern“** geht auch bei abgeschlossenen Entscheidungen im Archiv; diese behalten

@@ -365,10 +365,16 @@ class AnwesenheitsTests(BewertungsBasis):
         self.store.set_present(self.d, self.p["Mia"], False, drop_ratings=True)
         self.assertTrue(self.store.progress(self.d)["complete"])
 
-    def test_beim_bewerten_bleiben_mindestens_zwei(self):
+    def test_auch_bei_zweien_kann_jemand_gehen(self):
         self.store.set_present(self.d, self.p["Mia"], False)
-        self.fehler("too_few_present", self.store.set_present, self.d, self.p["Ben"], False)
-        self.assertEqual(len(self.store.decision(self.d)["present"]), 2)
+        self.fuellen(SZENARIO_1, wer=("Anna",))
+        self.store.set_present(self.d, self.p["Ben"], False)
+        self.assertTrue(self.store.progress(self.d)["complete"])
+
+    def test_letzte_person_bleibt(self):
+        for name in ("Mia", "Ben"):
+            self.store.set_present(self.d, self.p[name], False)
+        self.fehler("last_person", self.store.set_present, self.d, self.p["Anna"], False)
 
 
 class AuswertungsTests(BewertungsBasis):

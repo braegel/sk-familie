@@ -167,6 +167,7 @@ TEXTE = {
         "err_not_rating": "Ihr sammelt noch Ideen.",
         "err_no_own_proposal": "Schreibt mindestens eine Idee auf.",
         "err_too_few_present": "Mindestens {min} müssen dabei sein. Holt zuerst jemanden dazu.",
+        "err_last_person": "Eine Person muss dabei bleiben. Holt zuerst jemanden dazu.",
         "err_already_rated": "Jemand hat schon bewertet. Die Ideen stehen jetzt fest.",
         "err_scale_locked": "Jemand hat schon bewertet. Das bleibt jetzt so.",
         "err_visibility_locked": "Jemand hat schon bewertet. Das bleibt jetzt so.",
@@ -304,6 +305,7 @@ TEXTE = {
         "err_not_rating": "You are still collecting ideas.",
         "err_no_own_proposal": "Write down at least one idea.",
         "err_too_few_present": "At least {min} people must be here. Add someone first.",
+        "err_last_person": "One person has to stay. Add someone first.",
         "err_already_rated": "Someone has already rated. The ideas are fixed now.",
         "err_scale_locked": "Someone has already rated. This stays as it is now.",
         "err_visibility_locked": "Someone has already rated. This stays as it is now.",
@@ -1486,7 +1488,7 @@ class App:
                 self.refresh()
 
         def toggle(pid):
-            if pid in d["ratings"] and len(d["present"]) > 2:
+            if pid in d["ratings"] and len(d["present"]) > 1:
                 name = [p["name"] for p in people if p["id"] == pid][0]
                 self.ask(self.t("ask_leave", name=name), self.t("ask_leave_yes"),
                          lambda: change(pid, True))

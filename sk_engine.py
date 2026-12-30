@@ -534,8 +534,8 @@ class Store:
         decision = self._decision(did)
         name = self._profile(pid)["name"]
         if not present and pid in decision["present"]:
-            if decision["phase"] == "rate" and len(decision["present"]) <= MIN_PEOPLE:
-                raise SKError("too_few_present", min=MIN_PEOPLE)
+            if decision["phase"] == "rate" and len(decision["present"]) == 1:
+                raise SKError("last_person")
             if pid in decision["ratings"]:
                 if not drop_ratings:
                     raise SKError("person_has_ratings", name=name)
