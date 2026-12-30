@@ -628,3 +628,25 @@ class Store:
             "ratings": {}}
         self._data["decisions"].append(decision)
         return decision["id"]
+
+    @_change
+    def correct(self, aid, table):
+        """Ändert vorhandene Bewertungen im Archiv und protokolliert echte Änderungen."""
+        snapshot = self._archived(aid)
+        if snapshot["status"] == "continued":
+            raise SKError("round_continued")
+        names = {p["id"]: p["name"] for p in snapshot["people"]}
+        changes = 0
+        for pid, vid, value in self._parse_table(snapshot, table):
+            if pid not in names:
+                raise SKError("person_not_present")
+            proposal = self._proposal(snapshot, vid)
+            old = snapshot["ratings"][pid][vid]
+            if old == value:
+                continue
+            snapshot["ratings"][pid][vid] = value
+            snapshot["log"].append({
+                "date": _now(), "person": pid, "name": names[pid], "proposal": vid,
+                "title": proposal["title"], "null": proposal["null"], "old": old, "new": value})
+            changes += 1
+        return changes

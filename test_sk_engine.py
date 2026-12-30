@@ -554,3 +554,46 @@ class NeueRundeTests(BewertungsBasis):
         self.fuellen(SZENARIO_1)
         self.store.new_round(self.d)
         self.fehler("round_continued", self.store.new_round, self.d)
+
+
+class KorrekturTests(BewertungsBasis):
+    def setUp(self):
+        super().setUp()
+        d = self.anlegen("exact", "live")
+        self.fuellen(SZENARIO_2, d)
+        self.ids = {t: self.v(t, d) for t in SZENARIO_2}
+        self.aid = self.store.close(d)
+
+    def test_szenario_2_protokoll_und_damalige_schwelle(self):
+        self.store.update_settings(threshold=5)
+        self.store.update_profile(self.p["Ben"], name="Benjamin")
+        self.assertEqual(self.store.correct(
+            self.aid, {self.p["Ben"]: {self.ids["Schwimmbad"]: "3", self.ids["Kino"]: "3"}}), 1)
+        e = self.store.evaluate_archived(self.aid)
+        self.assertEqual((e["rows"][0]["sum"], e["rows"][0]["rank"]), (4, 1))
+        self.assertEqual(e["winners"], [self.ids["Schwimmbad"]])
+        self.assertEqual((e["threshold"], [s["name"] for s in e["strong"]]), (8, ["Mia"]))
+        (eintrag,) = self.oeffnen().archived(self.aid)["log"]
+        self.assertRegex(eintrag.pop("date"), r"^\d{4}-\d\d-\d\dT")
+        self.assertEqual(eintrag, {
+            "person": self.p["Ben"], "name": "Ben", "proposal": self.ids["Schwimmbad"],
+            "title": "Schwimmbad", "null": False, "old": 9, "new": 3})
+
+    def test_gleicher_wert_ohne_eintrag(self):
+        self.assertEqual(self.store.correct(self.aid, {self.p["Ben"]: {self.ids["Kino"]: 3}}), 0)
+        self.assertEqual(self.store.archived(self.aid)["log"], [])
+
+    def test_nur_damalige_und_gueltige_werte(self):
+        kino = self.ids["Kino"]
+        self.fehler("person_not_present", self.store.correct, self.aid, {self.p["Tom"]: {kino: 1}})
+        self.fehler("proposal_unknown", self.store.correct, self.aid, {self.p["Ben"]: {"x": 1}})
+        f = self.fehler("rating_invalid", self.store.correct, self.aid,
+                        {self.p["Anna"]: {kino: 1}, self.p["Ben"]: {kino: 11}})
+        self.assertEqual(f.details["fields"], [(self.p["Ben"], kino)])
+        self.assertEqual(self.store.archived(self.aid)["log"], [])
+
+    def test_weitergefuehrte_nur_lesbar(self):
+        self.fuellen(SZENARIO_1)
+        kino = self.v("Kino")
+        self.store.new_round(self.d)
+        self.fehler("round_continued", self.store.correct, self.d, {self.p["Ben"]: {kino: 1}})
