@@ -408,9 +408,11 @@ class Field(tk.Entry):
     """Eingabefeld mit festen Farben (auch im Dark Mode) und sichtbarem Fokus."""
 
     def __init__(self, master, var, size=16, **kw):
+        # Mindestens 44 Pixel hoch; wie hoch die Schrift ist, hängt von System und Tk ab
+        pad = max(6, (45 - font(size).metrics("linespace")) // 2)
         super().__init__(
             master, textvariable=var, font=font(size), bg=CARD, fg=INK, insertbackground=INK,
-            insertwidth=2, selectbackground=BLUE, selectforeground="#FFFFFF", relief="flat", bd=6 if size > 14 else 9,
+            insertwidth=2, selectbackground=BLUE, selectforeground="#FFFFFF", relief="flat", bd=pad,
             disabledbackground=CARD, disabledforeground=MUTED, readonlybackground=CARD,
             highlightthickness=2, highlightbackground="#B9AC90", highlightcolor=BLUE, **kw)
 
