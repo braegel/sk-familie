@@ -341,3 +341,31 @@ class BewertenTests(BewertungsBasis):
         self.fuellen(SZENARIO_1)
         f = self.store.progress(self.d)
         self.assertEqual((f["complete"], f["next"], f["rated"]), (True, None, 12))
+
+
+class AnwesenheitsTests(BewertungsBasis):
+    def test_ohne_stimme_frei_aenderbar(self):
+        self.store.set_present(self.d, self.p["Tom"], True)
+        self.assertIn(self.p["Tom"], self.store.progress(self.d)["open"])
+        self.store.set_present(self.d, self.p["Tom"], False)
+        self.assertNotIn(self.p["Tom"], self.store.decision(self.d)["present"])
+
+    def test_mit_stimme_nur_nach_bestaetigung(self):
+        self.store.rate(self.d, self.p["Mia"], self.v("Kino"), 1)
+        fehler = self.fehler("person_has_ratings", self.store.set_present, self.d, self.p["Mia"], False)
+        self.assertEqual(fehler.details["name"], "Mia")
+        self.store.set_present(self.d, self.p["Mia"], False, drop_ratings=True)
+        self.assertEqual(self.store.own_ratings(self.d, self.p["Mia"]), {})
+        self.store.back_to_collect(self.d)
+
+    def test_entfernen_macht_abschluss_moeglich(self):
+        self.fuellen(SZENARIO_1, wer=("Anna", "Ben"))
+        self.store.rate(self.d, self.p["Mia"], self.v("Kino"), 1)
+        self.assertFalse(self.store.progress(self.d)["complete"])
+        self.store.set_present(self.d, self.p["Mia"], False, drop_ratings=True)
+        self.assertTrue(self.store.progress(self.d)["complete"])
+
+    def test_beim_bewerten_bleiben_mindestens_zwei(self):
+        self.store.set_present(self.d, self.p["Mia"], False)
+        self.fehler("too_few_present", self.store.set_present, self.d, self.p["Ben"], False)
+        self.assertEqual(len(self.store.decision(self.d)["present"]), 2)

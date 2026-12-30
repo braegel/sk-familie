@@ -432,7 +432,14 @@ class Store:
     @_change
     def set_present(self, did, pid, present, drop_ratings=False):
         decision = self._decision(did)
-        self._profile(pid)
+        name = self._profile(pid)["name"]
+        if not present and pid in decision["present"]:
+            if decision["phase"] == "rate" and len(decision["present"]) <= MIN_PEOPLE:
+                raise SKError("too_few_present", min=MIN_PEOPLE)
+            if pid in decision["ratings"]:
+                if not drop_ratings:
+                    raise SKError("person_has_ratings", name=name)
+                del decision["ratings"][pid]
         chosen = set(decision["present"]) - {pid} | ({pid} if present else set())
         decision["present"] = [p["id"] for p in self._data["profiles"] if p["id"] in chosen]
 
