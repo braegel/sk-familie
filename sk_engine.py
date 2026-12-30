@@ -156,12 +156,40 @@ def _require(condition):
         raise ValueError("Datei hat nicht den erwarteten Aufbau")
 
 
+def _is_text(value):
+    return isinstance(value, str) and bool(value.strip())
+
+
 def _check_people(people):
     _require(isinstance(people, list))
     for person in people:
-        _require(isinstance(person["id"], str) and isinstance(person["name"], str)
+        _require(isinstance(person["id"], str) and _is_text(person["name"])
                  and re.fullmatch(r"#[0-9A-F]{6}", person["color"]))
     _require(len({p["id"] for p in people}) == len(people))
+
+
+def _check_decision(d, people, archived):
+    """Prüft eine offene (archived=False) oder abgelegte Entscheidung."""
+    _require(_is_text(d["id"]) and isinstance(d["question"], str))
+    _require(type(d["round"]) is int and (d["previous"] is None or isinstance(d["previous"], str)))
+    _require(d["scale"] in SCALES and d["visibility"] in VISIBILITIES)
+    datetime.datetime.fromisoformat(d["created"])
+    proposals = d["proposals"]
+    _require([v["null"] for v in proposals] == [False] * (len(proposals) - 1) + [True])
+    _require(len({v["id"] for v in proposals}) == len(proposals))
+    for v in proposals:
+        _require(isinstance(v["id"], str) and isinstance(v["description"], str)
+                 and isinstance(v["title"], str) and (v["null"] or _is_text(v["title"]))
+                 and (v["author"] is None or isinstance(v["author"], str)))
+    ids = {v["id"] for v in proposals}
+    _require(isinstance(d["ratings"], dict) and set(d["ratings"]) <= people)
+    for row in d["ratings"].values():
+        _require(set(row) <= ids
+                 and all(_is_int(v, 0, SCALES[d["scale"]]) for v in row.values()))
+    if archived:
+        # Abgelegt wird nur, was vollständig bewertet ist
+        _require(people and set(d["ratings"]) == people
+                 and all(set(row) == ids for row in d["ratings"].values()))
 
 
 def _check_data(data):
@@ -171,6 +199,25 @@ def _check_data(data):
     _require(set(settings) == set(_empty_data()["settings"])
              and all(_setting_ok(k, v) for k, v in settings.items()))
     _check_people(data["profiles"])
+    _require(len(data["profiles"]) <= MAX_PEOPLE)
+    known = {p["id"] for p in data["profiles"]}
+    _require(isinstance(data["decisions"], list) and isinstance(data["archive"], list))
+    for d in data["decisions"]:
+        _require(d["phase"] in ("collect", "rate") and isinstance(d["present"], list)
+                 and set(d["present"]) <= known)
+        _require(all(v["author"] is None or v["author"] in known for v in d["proposals"]))
+        _check_decision(d, set(d["present"]), False)
+    for a in data["archive"]:
+        _check_people(a["people"])
+        _check_people(a["absent"])
+        _check_decision(a, {p["id"] for p in a["people"]}, True)
+        _require(a["status"] in ("done", "continued") and _is_int(a["threshold"], 1, 10))
+        datetime.datetime.fromisoformat(a["closed"])
+        for entry in a["log"]:
+            datetime.datetime.fromisoformat(entry["date"])
+            _require(isinstance(entry["name"], str) and isinstance(entry["title"], str)
+                     and isinstance(entry["null"], bool)
+                     and type(entry["old"]) is int and type(entry["new"]) is int)
 
 
 def initials(people):

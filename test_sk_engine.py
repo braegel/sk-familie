@@ -617,3 +617,46 @@ class KuerzelTests(unittest.TestCase):
                 k = self.kuerzel(*namen)
                 self.assertEqual(len({x.casefold() for x in k}), len(namen), k)
                 self.assertTrue(all(1 <= len(x) <= 2 for x in k), k)
+
+
+class DateiPruefungTests(BewertungsBasis):
+    """Gültiges JSON mit unsinnigem Inhalt darf die App nicht zum Absturz bringen."""
+
+    def test_unsinniger_inhalt_wird_gesichert(self):
+        self.fuellen(SZENARIO_1)
+        self.store.close(self.d)
+        self.anlegen()
+        with open(self.path, encoding="utf-8") as datei:
+            gut = datei.read()
+
+        def setze(*pfad_und_wert):
+            *pfad, letzter, wert = pfad_und_wert
+
+            def aendern(daten):
+                for schritt in pfad:
+                    daten = daten[schritt]
+                daten[letzter] = wert
+            return aendern
+
+        faelle = [
+            setze("settings", "threshold", 99), setze("profiles", 0, "color", "rot"),
+            setze("profiles", 0, "name", ""), setze("decisions", {}),
+            setze("decisions", 0, "present", ["fremd"]), setze("decisions", 0, "phase", "x"),
+            setze("decisions", 0, "scale", "x"), setze("decisions", 0, "proposals", []),
+            setze("decisions", 0, "question", 5), setze("decisions", 0, "ratings", {"fremd": {}}),
+            setze("decisions", 0, "proposals", 0, "author", "fremd"),
+            setze("decisions", 0, "round", "1"),
+            setze("archive", 0, "ratings", {}), setze("archive", 0, "status", "x"),
+            setze("archive", 0, "threshold", None), setze("archive", 0, "log", [{}]),
+            setze("archive", 0, "closed", "gestern"),
+        ]
+        for nr, aendern in enumerate(faelle):
+            with self.subTest(nr):
+                daten = json.loads(gut)
+                aendern(daten)
+                with open(self.path, "w", encoding="utf-8") as datei:
+                    json.dump(daten, datei)
+                self.assertIsNotNone(self.oeffnen().recovered)
+        with open(self.path, "w", encoding="utf-8") as datei:
+            datei.write(gut)
+        self.assertIsNone(self.oeffnen().recovered)
