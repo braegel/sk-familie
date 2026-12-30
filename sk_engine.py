@@ -531,3 +531,34 @@ class Store:
         reveal = complete or decision["visibility"] == "live"
         return _evaluate(decision, people, absent, self._data["settings"]["threshold"],
                          decision["ratings"] if reveal else {}, complete)
+
+    # ---- Sammeleingabe ---------------------------------------------------
+    @staticmethod
+    def _parse_table(decision, table):
+        """Liest eine Tabelle aus Texten oder Zahlen; leere Felder fallen weg."""
+        highest = SCALES[decision["scale"]]
+        parsed, bad = [], []
+        for pid, row in table.items():
+            for vid, value in row.items():
+                if isinstance(value, str):
+                    value = value.strip()
+                    if re.fullmatch(r"[0-9]{1,3}", value):
+                        value = int(value)
+                if value is None or value == "":
+                    continue
+                if _is_int(value, 0, highest):
+                    parsed.append((pid, vid, value))
+                else:
+                    bad.append((pid, vid))
+        if bad:
+            raise SKError("rating_invalid", max=highest, fields=bad)
+        return parsed
+
+    @_change
+    def rate_many(self, did, table):
+        decision = self._rating(did)
+        for pid, vid, value in self._parse_table(decision, table):
+            if pid not in decision["present"]:
+                raise SKError("person_not_present")
+            self._proposal(decision, vid)
+            decision["ratings"].setdefault(pid, {})[vid] = value

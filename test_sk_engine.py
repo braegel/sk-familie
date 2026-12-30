@@ -440,3 +440,25 @@ class AuswertungsTests(BewertungsBasis):
     def test_nicht_auswertbar_beim_sammeln(self):
         d = self.anlegen(start=False)
         self.assertFalse(self.store.evaluate(d)["complete"])
+
+
+class SammeleingabeTests(BewertungsBasis):
+    def test_leere_felder_aendern_nichts(self):
+        a, b, kino, wandern = self.p["Anna"], self.p["Ben"], self.v("Kino"), self.v("Wandern")
+        self.store.rate(self.d, a, kino, 1)
+        self.store.rate_many(self.d, {a: {kino: "", wandern: " 2 "}, b: {kino: None, wandern: 0}})
+        self.assertEqual(self.store.own_ratings(self.d, a), {kino: 1, wandern: 2})
+        self.assertEqual(self.store.own_ratings(self.d, b), {wandern: 0})
+
+    def test_ganz_oder_gar_nicht(self):
+        a, b, kino, wandern = self.p["Anna"], self.p["Ben"], self.v("Kino"), self.v("Wandern")
+        for schlecht in ("3", "x", "-1", "1.5", "²", "1 1", True):
+            with self.subTest(schlecht):
+                f = self.fehler("rating_invalid", self.store.rate_many, self.d,
+                                {a: {kino: 1, wandern: schlecht}, b: {kino: "9"}})
+                self.assertEqual(f.details["fields"], [(a, wandern), (b, kino)])
+                self.assertEqual(self.store.progress(self.d)["rated"], 0)
+
+    def test_nur_anwesende(self):
+        self.fehler("person_not_present", self.store.rate_many, self.d,
+                    {self.p["Tom"]: {self.v("Kino"): 1}})
