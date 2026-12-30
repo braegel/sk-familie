@@ -35,8 +35,8 @@ except ImportError:
 if tk.TkVersion < 8.6:
     _tk_fehlt("Gefunden wurde nur Tk %s." % tk.TkVersion)
 
-from sk_engine import (MAX_DESCRIPTION, MAX_NAME, MAX_QUESTION, MAX_TITLE, SCALES, SKError, Store,
-                       initials)
+from sk_engine import (MAX_DESCRIPTION, MAX_NAME, MAX_PEOPLE, MAX_QUESTION, MAX_TITLE, SCALES, SKError,
+                       Store, initials)
 
 # ---------------------------------------------------------------------------
 # Texte
@@ -113,7 +113,7 @@ TEXTE = {
         "ask_null": "{name} möchte gar nicht, dass alles bleibt, wie es ist. Was müsste anders "
                     "sein, damit es für {name} okay ist?",
         "ask_none": "Hier ist nichts zu fragen. Niemand ist ganz dagegen.",
-        "ask_from": "Nachgefragt wird ab {n}.",
+        "ask_from": "Ab der Zahl {n} fragt ihr nach.",
         "all_ratings": "Alle Bewertungen", "sum": "Summe", "rank": "Rang",
         "not_voted": "nicht abgestimmt",
         "accept": "So machen wir's", "improve": "Vorschläge verbessern",
@@ -251,7 +251,7 @@ TEXTE = {
         "ask_null": "{name} really doesn't want everything to stay as it is. What would have to "
                     "change to make it okay for {name}?",
         "ask_none": "Nothing to ask here. Nobody is really against anything.",
-        "ask_from": "You ask from {n} up.",
+        "ask_from": "You ask about every number from {n} up.",
         "all_ratings": "All ratings", "sum": "Total", "rank": "Rank",
         "not_voted": "did not vote",
         "accept": "Let's do it", "improve": "Improve the ideas",
@@ -410,7 +410,7 @@ class Field(tk.Entry):
     def __init__(self, master, var, size=16, **kw):
         super().__init__(
             master, textvariable=var, font=font(size), bg=CARD, fg=INK, insertbackground=INK,
-            insertwidth=2, selectbackground=BLUE, selectforeground="#FFFFFF", relief="flat", bd=6,
+            insertwidth=2, selectbackground=BLUE, selectforeground="#FFFFFF", relief="flat", bd=6 if size > 14 else 9,
             disabledbackground=CARD, disabledforeground=MUTED, readonlybackground=CARD,
             highlightthickness=2, highlightbackground="#B9AC90", highlightcolor=BLUE, **kw)
 
@@ -1070,9 +1070,9 @@ class App:
     # ---- 1 Vorschlagen ---------------------------------------------------
     def v_collect(self, did=None):
         d = self.store.decision(did) if did else None
-        self.stepper(1, self.t("status_collect"))
+        self.stepper(1, self.t("status_collect") + " " + self.t("ideas_rule"))
         self.page.columnconfigure(0, weight=1)
-        self.page.columnconfigure(1, minsize=330)
+        self.page.columnconfigure(1, minsize=364)
         left, right = tk.Frame(self.page, bg=BG), tk.Frame(self.page, bg=BG)
         left.grid(row=0, column=0, sticky="nsew", padx=(0, 20))
         right.grid(row=0, column=1, sticky="nsew")
@@ -1089,7 +1089,6 @@ class App:
         self.question_field = Field(left, question, 22)
         self.question_field.pack(fill="x", pady=(2, 10))
         Txt(left, self.t("ideas_label"), 14, True).pack(fill="x")
-        Txt(left, self.t("ideas_rule"), 14, fg=MUTED).pack(fill="x")
         row = tk.Frame(left, bg=BG)
         row.pack(fill="x", pady=(2, 8))
         self.idea_field = Field(row, self.var("title", limit=MAX_TITLE), 22)
@@ -1278,9 +1277,9 @@ class App:
         def toggle(pid):
             if self.do(lambda: self.store.set_present(self.current(), pid, pid not in here)):
                 self.draw_present()
-        self.person_buttons(self.people_box, people, here, toggle, width=142, short=True)
+        self.person_buttons(self.people_box, people, here, toggle, width=158 if len(people) > 5 else 324)
 
-    def person_buttons(self, master, people, here, command, width=200, short=False):
+    def person_buttons(self, master, people, here, command, width):
         letters = initials(self.store.profiles())
         flow = Flow(master)
         flow.pack(fill="x")
@@ -1316,7 +1315,8 @@ class App:
         d, progress = self.store.decision(did), self.store.progress(did)
         people = {p["id"]: p for p in self.store.profiles()}
         letters = initials(list(people.values()))
-        who = who or progress["next"]
+        started = [pid for pid in progress["open"] if pid in d["ratings"]]
+        who = who or (started + [progress["next"]])[0]      # wer angefangen hat, macht weiter
         self.stepper(2, (progress, who))
         Txt(self.page, d["question"], 22, justify="center", anchor="center").pack(fill="x", pady=(4, 12))
         if who:
@@ -1381,7 +1381,6 @@ class App:
         Avatar(row, person, initials(self.store.profiles())[pid], 44).pack(side="left")
         Txt(row, person["name"], 18, True).pack(side="left", padx=10)
         Txt(row, text, 14, fg=MUTED).pack(side="right")
-        return person
 
     def v_rate(self, did, pid, vid):
         d, own = self.store.decision(did), self.store.own_ratings(did, pid)
@@ -1454,7 +1453,7 @@ class App:
         """Eigene Werte noch einmal ansehen und bestätigen."""
         d, own = self.store.decision(did), self.store.own_ratings(did, pid)
         self.stepper(2, (self.store.progress(did), pid))
-        person = self.person_line(pid, "")
+        person = [p for p in self.store.profiles() if p["id"] == pid][0]
         self.heading(self.t("review", name=person["name"]), 24)
         for idea in d["proposals"]:
             card = self.card(self.page, pady=(0, 6))
@@ -1533,8 +1532,7 @@ class App:
         self.person_header(grid, people, letters)
         self.cells, start = {}, {}
         for r, idea in enumerate(d["proposals"], 1):
-            Txt(grid, self.title_of(idea), 22, wrap=self.title_width(people)).grid(
-                row=r, column=0, sticky="w", pady=4)
+            Txt(grid, self.title_of(idea), 22).grid(row=r, column=0, sticky="ew", pady=4)
             for c, person in enumerate(people, 1):
                 key = (person["id"], idea["id"])
                 value = d["ratings"].get(key[0], {}).get(key[1])
@@ -1578,10 +1576,6 @@ class App:
         next(iter(self.cells.values())).focus_set()
 
     @staticmethod
-    def title_width(people):
-        return 400 if len(people) <= 6 else 250
-
-    @staticmethod
     def person_header(grid, people, letters):
         for c, person in enumerate(people, 1):
             head = tk.Frame(grid, bg=CARD)
@@ -1604,8 +1598,7 @@ class App:
             tk.Label(grid, text=self.t(key), font=font(14, True), bg=CARD, fg=INK).grid(
                 row=0, column=c, padx=4, sticky="s", pady=(0, 6))
         for r, row in enumerate(result["rows"], 1):
-            Txt(grid, self.title_of(row), 22, row["winner"], wrap=self.title_width(people)).grid(
-                row=r, column=0, sticky="w", pady=3)
+            Txt(grid, self.title_of(row), 22, row["winner"]).grid(row=r, column=0, sticky="ew", pady=3)
             for c, person in enumerate(people, 1):
                 value = row["values"][person["id"]]
                 if value is None:
@@ -1770,18 +1763,26 @@ class App:
 
         def draw(event):
             canvas.delete("all")
-            unit, x = (event.width - 4) / most, 2
+            unit, x, missing = (event.width - 4) / most, 2, False
             for color, letters, value in parts:
                 if not value:
                     continue
                 w = value * unit
                 canvas.create_rectangle(x, 3, x + w, 43, fill=color, outline=INK, width=1.5)
-                for text in ("%s %d" % (letters, value), letters):
-                    if font(14, True).measure(text) + 6 <= w:
-                        canvas.create_text(x + w / 2, 23, text=text, font=font(14, True),
-                                           fill=ink_on(color))
-                        break
+                text = "%s %d" % (letters, value)
+                if font(14, True).measure(text) + 6 <= w:
+                    canvas.create_text(x + w / 2, 23, text=text, font=font(14, True), fill=ink_on(color))
+                else:
+                    missing = True
                 x += w
+            height = 46
+            if missing:                 # zu schmal für Schrift: alle Werte unter den Balken
+                values = canvas.create_text(
+                    2, 48, anchor="nw", font=font(14), fill=INK, width=event.width - 4,
+                    text=" · ".join("%s\u00a0%d" % (k, v) for _, k, v in parts if v))
+                height = canvas.bbox(values)[3] + 2
+            if height != int(float(str(canvas.cget("height")))):
+                canvas.configure(height=height)
         canvas.bind("<Configure>", draw)
         return canvas
 
@@ -1804,7 +1805,7 @@ class App:
                 rows = self.store.evaluate_archived(snapshot["id"])["rows"]
                 line = self.t("result_was", titles=" / ".join(
                     self.title_of(r) for r in rows if r["winner"]))
-            Txt(info, line, 16).pack(fill="x", pady=(2, 0))
+            Txt(info, line, 22).pack(fill="x", pady=(2, 0))
             when = self.date(snapshot["closed"])
             if snapshot["round"] > 1:
                 when = self.t("round", n=snapshot["round"]) + " · " + when
@@ -1861,6 +1862,18 @@ class App:
         if len(people) < 2:
             Txt(self.page, self.t("family_need"), 14, fg=MUTED).pack(fill="x", pady=(0, 10))
 
+        if len(people) >= MAX_PEOPLE and not edit:
+            Txt(self.page, self.t("err_too_many_profiles", max=MAX_PEOPLE), 16).pack(fill="x", pady=(0, 12))
+        else:
+            self.person_form(edit, owners, letters)
+        for person in people:
+            self.person_card(person, letters[person["id"]])
+        if len(people) >= 2 and not edit:
+            Btn(self.footer, self.t("continue"), lambda: self.show(self.v_home), kind="primary", size=22,
+                height=68, width=420).pack(pady=(8, 14))
+
+    def person_form(self, edit, owners, letters):
+        z = self.z
         form = self.card(self.page)
         Txt(form, self.t("name_label"), 14, True).pack(fill="x")
         row = tk.Frame(form, bg=CARD)
@@ -1887,12 +1900,6 @@ class App:
         for color in PERSON_COLORS:
             owner = letters[owners[color]["id"]] if color in owners else ""
             ColorBtn(flow, color, lambda c=color: choose(c), color == z["color"], owner)
-
-        for person in people:
-            self.person_card(person, letters[person["id"]])
-        if len(people) >= 2 and not edit:
-            Btn(self.footer, self.t("continue"), lambda: self.show(self.v_home), kind="primary", size=22,
-                height=68, width=420).pack(pady=(8, 14))
         self.name_field.focus_set()
         self.name_field.icursor("end")
 

@@ -10,14 +10,18 @@ import tempfile
 import time
 import traceback
 import unittest
+from unittest import mock
 
 try:
     import tkinter as tk
     import sk_app
 except ImportError as fehler:
-    raise unittest.SkipTest("Tkinter ab 8.6 fehlt: %s" % fehler)
+    # Platzhalter, damit das Modul lädt; setUpModule überspringt dann alles sichtbar.
+    OHNE_TK, tk, sk_app = str(fehler), mock.MagicMock(), mock.MagicMock()
+else:
+    OHNE_TK = None
 
-from sk_app import App, Btn, Field, TEXTE
+App, Btn, Field, TEXTE = sk_app.App, sk_app.Btn, sk_app.Field, sk_app.TEXTE
 
 FRAGE = "Was machen wir am Samstag?"
 IDEEN = ("Schwimmbad", "Wandern", "Kino")
@@ -26,6 +30,8 @@ SZENARIO_2 = {"Anna": (0, 4, 2, 5), "Ben": (9, 3, 3, 5), "Mia": (1, 8, 4, 6)}
 
 
 def setUpModule():
+    if OHNE_TK:
+        raise unittest.SkipTest("Tkinter ab 8.6 fehlt: " + OHNE_TK)
     try:
         fenster = tk.Tk()
         fenster.update()                # Tk 9.1 stürzt ab, wenn ein nie gezeichnetes Fenster stirbt
@@ -95,7 +101,31 @@ class Bedienung(unittest.TestCase):
                 teile.append(w.cget("text"))
             else:
                 teile += [w.itemcget(i, "text") for i in w.find_all() if w.type(i) == "text"]
-        return "\n".join(teile)
+        return "\n".join(teile).replace("\u00a0", " ")
+
+    def pruefe_layout(self):
+        """Knöpfe liegen im Fenster, ihr Text passt hinein, Klickflächen sind groß genug."""
+        root = self.app.root
+        for b in self.widgets(Btn):
+            links = b.winfo_rootx() - root.winfo_rootx()
+            self.assertGreaterEqual(links, 0, b.text)
+            self.assertLessEqual(links + b.winfo_width(), root.winfo_width(), b.text)
+            self.assertGreaterEqual(b.winfo_height(), 44, b.text)
+            if isinstance(b, (sk_app.QuickBtn, sk_app.ExactBtn)):
+                self.assertGreaterEqual(b.winfo_height(), 64)
+            for i in b.find_all():
+                if b.type(i) == "text":
+                    x0, y0, x1, y1 = b.bbox(i)
+                    self.assertTrue(x0 >= 0 and y0 >= 0 and x1 <= b.winfo_width() + 1
+                                    and y1 <= b.winfo_height() + 1, "Text abgeschnitten: %r" % b.text)
+        for feld in self.widgets(Field):
+            self.assertGreaterEqual(feld.winfo_height(), 44)
+        for b in self.widgets(Btn, self.app.footer):
+            unten = b.winfo_rooty() + b.winfo_height() - root.winfo_rooty()
+            self.assertLessEqual(unten, root.winfo_height(), "Knopf unter dem Rand: " + b.text)
+        # Keine Beschriftung ist breiter als ihr Platz
+        for label in self.widgets(tk.Label):
+            self.assertLessEqual(label.winfo_reqwidth(), label.winfo_width() + 1, label.cget("text"))
 
     # -- Bedienen
     def knopf(self, text, nr=0):
@@ -132,7 +162,11 @@ class Bedienung(unittest.TestCase):
     def tippen(self, text, enter=True):
         feld = self.fokus()
         self.assertIsInstance(feld, Field, "Der Fokus steht nicht in einem Eingabefeld")
-        feld.insert("insert", text)
+        for zeichen in text:
+            if zeichen == " " or zeichen.isascii() and zeichen.isalnum():
+                feld.event_generate("<KeyPress-%s>" % ("space" if zeichen == " " else zeichen))
+            else:                       # Umlaute und Emojis kommen auch sonst über die Eingabehilfe
+                feld.insert("insert", zeichen)
         if enter:
             self.taste("Return")
 
@@ -272,28 +306,6 @@ class AnsichtenTests(Bedienung):
                         self.auffrischen()
                         self.pruefe_layout()
 
-    def pruefe_layout(self):
-        """Knöpfe liegen im Fenster, ihr Text passt hinein, Klickflächen sind groß genug."""
-        root = self.app.root
-        for b in self.widgets(Btn):
-            links = b.winfo_rootx() - root.winfo_rootx()
-            self.assertGreaterEqual(links, 0, b.text)
-            self.assertLessEqual(links + b.winfo_width(), root.winfo_width(), b.text)
-            self.assertGreaterEqual(b.winfo_height(), 44, b.text)
-            if isinstance(b, (sk_app.QuickBtn, sk_app.ExactBtn)):
-                self.assertGreaterEqual(b.winfo_height(), 64)
-            for i in b.find_all():
-                if b.type(i) == "text":
-                    x0, y0, x1, y1 = b.bbox(i)
-                    self.assertTrue(x0 >= 0 and y0 >= 0 and x1 <= b.winfo_width() + 1
-                                    and y1 <= b.winfo_height() + 1, "Text abgeschnitten: %r" % b.text)
-        for b in self.widgets(Btn, self.app.footer):
-            unten = b.winfo_rooty() + b.winfo_height() - root.winfo_rooty()
-            self.assertLessEqual(unten, root.winfo_height(), "Knopf unter dem Rand: " + b.text)
-        # Keine Beschriftung ist breiter als ihr Platz
-        for label in self.widgets(tk.Label):
-            self.assertLessEqual(label.winfo_reqwidth(), label.winfo_width() + 1, label.cget("text"))
-
     def test_sprache_wechseln_behaelt_eingaben(self):
         self.klick("Neue Entscheidung")
         self.tippen(FRAGE)
@@ -382,7 +394,7 @@ class SzenarioTests(Bedienung):
         text = self.text()
         self.assertIn("Schwimmbad stört uns am wenigsten.", text)
         self.assertIn("Ben bei Schwimmbad: 9 → 3", text)
-        self.assertIn("Nachgefragt wird ab 8.", text)
+        self.assertIn("Ab der Zahl 8 fragt ihr nach.", text)
         self.assertNotIn("Ben möchte", text)
 
     def test_3_unterbrechung(self):
@@ -618,3 +630,97 @@ class VerhaltenTests(Bedienung):
         self.entscheidung()
         with open(self.pfad, encoding="utf-8") as datei:
             self.assertEqual(json.load(datei)["decisions"][0]["question"], FRAGE)
+
+
+class PrueferTests(Bedienung):
+    """Mängel aus der Prüfung, jeweils zuerst hier nachgestellt."""
+
+    def grosse_familie(self, namen=None):
+        for i, name in enumerate(namen or ["Andreas%d" % n for n in range(6)]):
+            self.app.store.add_profile(name, sk_app.PERSON_COLORS[4 + i])
+        return self.app.store.profiles()
+
+    def ergebnis(self, werte, ideen=IDEEN):
+        store = self.app.store
+        d = store.create_decision(FRAGE)
+        store.set_scale(d, "exact")
+        for idee in ideen:
+            store.add_proposal(d, idee)
+        store.start_rating(d)
+        for person, wert in zip(store.profiles(), werte):
+            store.rate_many(d, {person["id"]: {v["id"]: wert for v in store.decision(d)["proposals"]}})
+        self.app.show(self.app.v_result, did=d)
+        self.auffrischen()
+        return d
+
+    def test_balken_zeigen_jeden_wert_als_text(self):
+        leute = self.grosse_familie()
+        self.ergebnis([1, 1, 1, 10, 9, 2, 1, 1, 3, 10])
+        kuerzel = sk_app.initials(leute)
+        for person, wert in zip(leute, [1, 1, 1, 10, 9, 2, 1, 1, 3, 10]):
+            self.assertIn("%s %d" % (kuerzel[person["id"]], wert), self.text())
+        self.pruefe_layout()
+
+    def test_matrix_titel_passt_in_die_spalte(self):
+        self.grosse_familie(["Maximiliane Nr %d" % n for n in range(6)])
+        self.ergebnis([5] * 10, ["Donaudampfschifffahrtsgesellschaftskapitaensmuetzenabzeichenverleihungsfeier"])
+        self.app.root.geometry("1024x700")
+        self.klick("Alle Bewertungen ▾")
+        rahmen = self.app.matrix_box
+        for label in self.widgets(sk_app.Txt, rahmen):
+            self.assertLessEqual(label.winfo_reqwidth(), label.winfo_width() + 1, label.cget("text"))
+            self.assertGreaterEqual(label.winfo_rootx(), rahmen.winfo_rootx())
+
+    def test_name_mit_acht_buchstaben_steht_ganz_da(self):
+        self.app.store.add_profile("Annabell", sk_app.PERSON_COLORS[5])
+        self.app.store.add_profile("Theodora", sk_app.PERSON_COLORS[6])
+        self.klick("Neue Entscheidung")
+        self.assertIn("Annabell", self.text())
+        self.assertIn("Theodora", self.text())
+        self.pruefe_layout()
+
+    def test_volle_familie_zeigt_hinweis_statt_formular(self):
+        self.grosse_familie()
+        self.klick("Familie")
+        self.assertIn("Mehr als 10 Personen gehen nicht.", self.text())
+        self.assertNotIn("Hinzufügen", [b.text for b in self.widgets(Btn)])
+        self.klick("Ändern", 0)
+        self.tippen("bell")
+        self.assertEqual(self.app.store.profiles()[0]["name"], "Annabell")
+
+    def test_angefangene_person_ist_zuerst_dran(self):
+        self.entscheidung()
+        self.klick("Mia")
+        self.bewerten("Mia", (0, 1), fertig=False)
+        self.klick("Entscheidungen")
+        self.klick("Weiter")
+        self.assertIn("Jetzt ist Mia dran", self.text())
+
+    def test_hinweis_erst_ab_sechs_eigenen_ideen(self):
+        self.klick("Neue Entscheidung")
+        self.tippen(FRAGE)
+        for i in range(5):
+            self.tippen("Idee %d" % i)
+        self.assertNotIn(TEXTE["de"]["ideas_many"], self.text())
+        self.tippen("Idee 6")
+        self.assertIn(TEXTE["de"]["ideas_many"], self.text())
+        self.app.scroll.canvas.yview_moveto(1)
+        self.auffrischen()
+        kopf = [w.cget("text") for w in self.widgets(tk.Label, self.app.header)]
+        self.assertTrue(any("Schreibt nur Ideen auf, die wirklich gehen." in t for t in kopf),
+                        "steht dauerhaft da, auch beim Rollen")
+
+    def test_null_loesung_gewinnt_allein(self):
+        self.entscheidung()
+        self.alle_bewerten({n: (1, 1, 1, 0) for n in ("Anna", "Ben", "Mia")})
+        self.assertIn("Es bleibt, wie es ist. Vielleicht findet ihr noch eine bessere Idee?", self.text())
+        self.assertNotIn("stört uns am wenigsten", self.text())
+
+    def test_ungueltiges_feld_ist_markiert(self):
+        self.entscheidung(live=True)
+        self.klick("Alle eingeben")
+        felder = list(self.app.cells.values())
+        felder[1].insert(0, "7")
+        self.klick("Speichern")
+        self.assertNotEqual(felder[1].cget("bg"), felder[0].cget("bg"))
+        self.assertIs(self.fokus(), felder[1])
