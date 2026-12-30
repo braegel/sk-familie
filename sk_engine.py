@@ -135,7 +135,7 @@ def _empty_data():
     return {"schema_version": SCHEMA_VERSION,
             "settings": {"language": "de", "default_scale": "quick", "threshold": 8,
                          "default_visibility": "hidden"},
-            "profiles": [], "decisions": []}
+            "profiles": [], "decisions": [], "archive": []}
 
 
 def _is_int(value, low, high):
@@ -328,8 +328,10 @@ class Store:
         self._data["profiles"].remove(profile)
 
     def _profile_in_use(self, pid):
-        return any(pid in d["present"] or any(v["author"] == pid for v in d["proposals"])
-                   for d in self._data["decisions"])
+        voters = [(d["present"], d) for d in self._data["decisions"]]
+        voters += [([p["id"] for p in a["people"]], a) for a in self._data["archive"]]
+        return any(pid in present or any(v["author"] == pid for v in d["proposals"])
+                   for present, d in voters)
 
     # ---- Offene Entscheidungen -------------------------------------------
     def _decision(self, did):
@@ -562,3 +564,43 @@ class Store:
                 raise SKError("person_not_present")
             self._proposal(decision, vid)
             decision["ratings"].setdefault(pid, {})[vid] = value
+
+    # ---- Archiv ----------------------------------------------------------
+    def _archived(self, aid):
+        for snapshot in self._data["archive"]:
+            if snapshot["id"] == aid:
+                return snapshot
+        raise SKError("decision_unknown")
+
+    def archive(self):
+        return copy.deepcopy(self._data["archive"][::-1])
+
+    def archived(self, aid):
+        return copy.deepcopy(self._archived(aid))
+
+    def evaluate_archived(self, aid):
+        """Rechnet ausschließlich mit den damals gespeicherten Angaben."""
+        snapshot = self.archived(aid)
+        return _evaluate(snapshot, snapshot["people"], snapshot["absent"],
+                         snapshot["threshold"], snapshot["ratings"], True)
+
+    def _move_to_archive(self, did, status):
+        if not self.progress(did)["complete"]:
+            raise SKError("not_complete")
+        decision = self._decision(did)
+        names = {p["id"]: p["name"] for p in self._data["profiles"]}
+        snapshot = {key: decision[key] for key in (
+            "id", "question", "created", "round", "previous", "scale", "visibility", "ratings")}
+        snapshot.update(
+            status=status, closed=_now(), threshold=self._data["settings"]["threshold"],
+            people=[p for p in self.profiles() if p["id"] in decision["present"]],
+            absent=[p for p in self.profiles() if p["id"] not in decision["present"]],
+            proposals=[dict(v, author_name=names.get(v["author"])) for v in decision["proposals"]],
+            log=[])
+        self._data["decisions"].remove(decision)
+        self._data["archive"].append(snapshot)
+        return did
+
+    @_change
+    def close(self, did):
+        return self._move_to_archive(did, "done")

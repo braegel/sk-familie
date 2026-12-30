@@ -462,3 +462,58 @@ class SammeleingabeTests(BewertungsBasis):
     def test_nur_anwesende(self):
         self.fehler("person_not_present", self.store.rate_many, self.d,
                     {self.p["Tom"]: {self.v("Kino"): 1}})
+
+
+class ArchivTests(BewertungsBasis):
+    def test_abschluss_erst_wenn_alle_fertig(self):
+        self.fuellen(SZENARIO_1, wer=("Anna", "Ben"))
+        self.fehler("not_complete", self.store.close, self.d)
+        self.fehler("not_complete", self.store.close, self.anlegen(start=False))
+        self.fuellen(SZENARIO_1)
+        aid = self.store.close(self.d)
+        self.fehler("decision_unknown", self.store.decision, self.d)
+        self.fehler("decision_unknown", self.store.rate, self.d, self.p["Anna"], "x", 1)
+        self.assertEqual([a["id"] for a in self.store.archive()], [aid])
+        self.assertEqual(self.store.archived(aid)["status"], "done")
+
+    def test_snapshot_bleibt_nach_umbenennung(self):
+        d = self.anlegen("exact", "live")
+        self.fuellen(SZENARIO_2, d)
+        aid = self.store.close(d)
+        vorher, ergebnis = self.store.archived(aid), self.store.evaluate_archived(aid)
+        for name in ("Ben", "Tom"):
+            self.store.update_profile(self.p[name], name=name + "2", color="#000000")
+        self.store.update_settings(threshold=2, language="en", default_scale="quick")
+        neu = self.oeffnen()
+        self.assertEqual(neu.archived(aid), vorher)
+        self.assertEqual(neu.evaluate_archived(aid), ergebnis)
+        self.assertEqual(ergebnis["threshold"], 8)
+        self.assertEqual([s["name"] for s in ergebnis["strong"]], ["Ben", "Mia"])
+        self.assertEqual([p["name"] for p in ergebnis["absent"]], ["Tom"])
+        self.assertEqual(ergebnis["winners"], [self.vorschlag(vorher, "Kino")])
+        self.assertEqual(vorher["question"], "Was machen wir am Samstag?")
+        self.assertRegex(vorher["closed"], r"^\d{4}-\d\d-\d\dT")
+
+    @staticmethod
+    def vorschlag(snapshot, titel):
+        return {v["title"]: v["id"] for v in snapshot["proposals"]}[titel]
+
+    def test_loeschschutz_durch_archiv(self):
+        d = self.anlegen(start=False)
+        self.store.delete_decision(self.d)
+        self.store.update_proposal(d, self.v("Kino", d), author=self.p["Tom"])
+        self.store.start_rating(d)
+        self.fuellen(SZENARIO_1, d)
+        aid = self.store.close(d)
+        self.fehler("profile_in_use", self.store.delete_profile, self.p["Ben"])
+        self.fehler("profile_in_use", self.store.delete_profile, self.p["Tom"])
+        self.assertEqual(self.store.archived(aid)["proposals"][2]["author_name"], "Tom")
+
+    def test_nur_abwesend_ist_loeschbar(self):
+        self.fuellen(SZENARIO_1)
+        aid = self.store.close(self.d)
+        self.store.delete_profile(self.p["Tom"])
+        self.assertEqual([p["name"] for p in self.store.evaluate_archived(aid)["absent"]], ["Tom"])
+
+    def test_unbekannt(self):
+        self.fehler("decision_unknown", self.store.archived, "x")
