@@ -100,15 +100,26 @@ class Regeln(unittest.TestCase):
           for (const f of [x => { x.settings.threshold = 11; }, x => { x.decisions[0].present = ["x"]; }, x => { delete x.archive[0].ratings[a][k]; }]) {
             const x = clone(gespeichert); f(x); try { checkData(x); } catch { r.kaputt++; } }
           r.daten = clone(gespeichert); e.deleteArchived(d);
+          // Alle fragen
+          const q = e.createWith(id => { e.setMethod(id, "consent"); e.setQuestion(id, "Handys?"); });
+          e.addProposal(q, "Weg"); const zwei = e.addProposal(q, "Zwei"); r.nurEiner = code(() => e.startRating(q)); e.deleteProposal(q, zwei);
+          e.startRating(q); r.grund = code(() => e.answer(q, b, false, " ")); e.answer(q, a, true); e.answer(q, b, false, "Oma"); e.answer(q, c, true);
+          r.offen = code(() => e.close(q)); e.revise(q, "Weg, außer Oma"); r.zwischen = clone(gespeichert);
+          for (const p of [a, b, c]) e.answer(q, p, true);
+          e.close(q, 28); r.pruefen = [e.dueReviews().length, e.dueReviews("2999-01-01").length]; checkData(gespeichert); r.konsent = clone(gespeichert);
+          const q2 = e.decision(e.newRound(q)); r.weiter = [q2.method, q2.proposals[0].title, e.dueReviews("2999-01-01").length];
+          const alt = clone(gespeichert); for (const x of [...alt.decisions, ...alt.archive]) if (x.method === "stones") { delete x.method; delete x.consent; delete x.review; }
+          upgrade(alt); checkData(alt);
           r.geloescht = [e.archive().length, e.decision(neu).previous]; aus(r);""")
-        daten = ergebnis.pop("daten")
+        for name in ("daten", "zwischen", "konsent"):       # das Datenformat ist dasselbe wie in der Python-App
+            sk_engine._check_data(ergebnis.pop(name))
         self.assertEqual(ergebnis, {
             "doppelt": "profile_name_taken", "ohneIdee": "no_own_proposal", "null": "proposal_title_taken",
             "gleich": "proposal_title_taken", "feld": "rating_invalid", "nichts": 0, "zuFrueh": "not_complete",
             "geheim": None, "hatWerte": "person_has_ratings", "speichern": "save_failed", "zurueck": 6, "gewinner": True,
             "benutzt": "profile_in_use", "geaendert": 1, "protokoll": 1, "runde": 2, "eigeneIdeen": 3, "kaputt": 3,
-            "geloescht": [0, None]})
-        sk_engine._check_data(daten)        # das Datenformat ist dasselbe wie in der Python-App
+            "geloescht": [1, None], "nurEiner": "one_proposal", "grund": "reason_empty", "offen": "objections_open",
+            "pruefen": [0, 1], "weiter": ["consent", "Weg, außer Oma", 0]})
 
 
 if __name__ == "__main__":

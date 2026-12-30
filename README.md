@@ -60,14 +60,23 @@ nur das veraltete Tk 8.5 mit. Die App erkennt das und sagt, was zu tun ist.
 ## Die erste Familienrunde
 
 1. **Familie anlegen:** Beim ersten Start Namen eintippen, jeweils Enter. Ab 2 Personen auf „Weiter“.
-2. **Neue Entscheidung:** Frage eintippen, Enter. Ideen eintippen, jeweils Enter. Wer nicht da ist,
+2. **Neue Entscheidung:** „Steine legen“ wählen, wenn es mehrere Ideen gibt. Frage eintippen, Enter. Ideen eintippen, jeweils Enter. Wer nicht da ist,
    wird weggetippt. „Alles bleibt, wie es ist“ steht immer mit zur Wahl.
 3. **Los geht's:** Reihum bewerten. Die App sagt, wer dran ist. Zu jeder Idee tippt man 0, 1 oder 2
    an (Tasten gehen auch). Am Ende prüft jede Person ihre Zahlen und tippt auf „Fertig“.
 4. **Ergebnis:** Der kleinste Haufen Steine gewinnt. Unter „Hier nachfragen“ steht, wer etwas gar
    nicht möchte. Sprecht darüber.
-5. **So machen wir's** legt die Entscheidung ins Archiv. Dort lässt sie sich auch wieder löschen. **Vorschläge verbessern** startet eine neue
-   Runde mit denselben Ideen, die ihr dann anpassen könnt.
+5. **So machen wir's** legt die Entscheidung ins Archiv. Dort lässt sie sich auch wieder löschen.
+   **Vorschläge verbessern** startet eine neue Runde mit denselben Ideen, die ihr dann anpassen könnt.
+
+### Alle fragen (Konsent)
+
+Für einen einzelnen Vorschlag, zum Beispiel eine Regel, wählt ihr am Anfang „Alle fragen“. Reihum antwortet
+jede Person auf „Kannst du damit leben?“ mit „Ja“ oder „Nein, weil …“. Erst wenn alle gefragt sind, werden die
+Gründe gezeigt. Dann passt ihr den Vorschlag an und fragt noch einmal, bis niemand mehr Nein sagt. Auf Wunsch
+fragt die App nach 1 Woche, 4 Wochen oder 3 Monaten auf der Startseite, ob es noch passt.
+
+Auch nach „Steine legen“ könnt ihr beim Ergebnis noch „Können alle damit leben?“ antippen.
 
 Unter „Mehr Optionen“ gibt es die genaue Skala von 0 bis 10 und die sofort sichtbaren Zahlen.
 „Alle eingeben“ ist für eine Person gedacht, die alle Zahlen in eine Tabelle tippt.

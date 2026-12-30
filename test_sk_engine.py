@@ -1,4 +1,5 @@
 """Tests für die Fachlogik. Jeder Test arbeitet in einem eigenen Temp-Ordner."""
+import datetime
 import json
 import os
 import tempfile
@@ -261,6 +262,14 @@ class BewertungsBasis(Basis):
         if start:
             self.store.start_rating(d)
         return d
+
+    def schreibe(self, aendern, encoding="utf-8"):
+        with open(self.path, encoding="utf-8") as datei:
+            daten = json.load(datei)
+        aendern(daten)
+        with open(self.path, "w", encoding=encoding) as datei:
+            json.dump(daten, datei)
+        return self.oeffnen()
 
     def v(self, titel, d=None):
         """id eines Vorschlags; "" steht für die Null-Lösung."""
@@ -562,6 +571,129 @@ class NeueRundeTests(BewertungsBasis):
         self.fehler("round_continued", self.store.new_round, self.d)
 
 
+class KonsentTests(BewertungsBasis):
+    """Alle fragen: Ein Vorschlag gilt, wenn niemand mehr Nein sagt."""
+
+    def regel(self, text="Handy weg beim Essen"):
+        d = self.store.create_decision("Handys am Tisch?")
+        self.store.set_method(d, "consent")
+        self.store.add_proposal(d, text, "Auch für Eltern")
+        self.store.set_present(d, self.p["Tom"], False)
+        self.store.start_rating(d)
+        return d
+
+    def ja(self, d, *namen):
+        for name in namen:
+            self.store.answer(d, self.p[name], True)
+
+    def test_alle_ja(self):
+        d = self.regel()
+        self.assertEqual(self.store.decision(d)["phase"], "consent")
+        self.fehler("not_complete", self.store.close, d)
+        self.ja(d, "Anna", "Ben")
+        stand = self.store.consent_progress(d)
+        self.assertEqual((stand["rated"], stand["total"], stand["next"], stand["complete"]),
+                         (2, 3, self.p["Mia"], False))
+        self.ja(d, "Mia")
+        self.store.close(d, review_days=28)
+        a = self.oeffnen().archived(d)
+        self.assertEqual(a["consent"]["text"], "Handy weg beim Essen")
+        faellig = datetime.date.today() + datetime.timedelta(days=28)
+        self.assertEqual(a["review"], faellig.isoformat())
+        self.assertEqual(self.store.due_reviews(), [])
+        self.assertEqual([x["id"] for x in self.store.due_reviews(faellig.isoformat())], [d])
+        self.store.clear_review(d)
+        self.assertEqual(self.store.due_reviews(faellig.isoformat()), [])
+
+    def test_nein_haelt_an_bis_der_vorschlag_passt(self):
+        d = self.regel()
+        self.fehler("reason_empty", self.store.answer, d, self.p["Ben"], False, "  ")
+        self.fehler("person_not_present", self.store.answer, d, self.p["Tom"], True)
+        self.store.answer(d, self.p["Ben"], False, "Oma ruft an")
+        self.fehler("not_complete", self.store.revise, d, "Anders")
+        self.ja(d, "Anna", "Mia")
+        self.assertEqual(self.store.consent_progress(d)["objections"], [self.p["Ben"]])
+        self.fehler("objections_open", self.store.close, d)
+        self.fehler("proposal_title_empty", self.store.revise, d, " ")
+        self.store.revise(d, "Handy weg, außer Oma ruft an")
+        stand = self.store.decision(d)["consent"]
+        self.assertEqual(stand["answers"], {})
+        self.assertEqual(stand["log"], [{"text": "Handy weg beim Essen",
+                                         "objections": [{"name": "Ben", "reason": "Oma ruft an"}]}])
+        self.ja(d, "Anna", "Ben", "Mia")
+        self.fehler("no_objections", self.store.revise, d, "Anders")
+        self.store.close(d)
+        neu = self.store.decision(self.store.new_round(d))
+        self.assertEqual((neu["method"], neu["phase"], neu["consent"], neu["round"]),
+                         ("consent", "collect", None, 2))
+        self.assertEqual([v["title"] for v in neu["proposals"]], ["Handy weg, außer Oma ruft an", ""])
+        self.assertIsNone(self.oeffnen().recovered)
+
+    def test_genau_ein_vorschlag(self):
+        d = self.anlegen(start=False)
+        self.store.set_method(d, "consent")
+        self.fehler("one_proposal", self.store.start_rating, d)
+        self.fehler("setting_invalid", self.store.set_method, d, "x")
+        self.fehler("not_collecting", self.store.set_method, self.d, "consent")
+
+    def test_zurueck_zum_vorschlag_nimmt_den_neuen_text_mit(self):
+        d = self.regel()
+        self.store.answer(d, self.p["Ben"], False, "x")
+        self.ja(d, "Anna", "Mia")
+        self.store.revise(d, "Neu")
+        self.store.stop_consent(d)
+        d = self.store.decision(d)
+        self.assertEqual((d["phase"], d["consent"], d["proposals"][0]["title"]), ("collect", None, "Neu"))
+
+    def test_nach_den_steinen(self):
+        kino = self.v("Kino")
+        self.fehler("not_complete", self.store.start_consent, self.d, kino)
+        self.fuellen({"Schwimmbad": (2, 2, 2), "Wandern": (2, 2, 2), "Kino": (0, 0, 1), "": (1, 1, 1)})
+        self.fehler("not_winner", self.store.start_consent, self.d, self.v("Wandern"))
+        self.store.start_consent(self.d, kino)
+        self.fehler("not_collecting", self.store.set_present, self.d, self.p["Ben"], False, True)
+        self.fehler("not_rating", self.store.rate, self.d, self.p["Ben"], kino, 1)
+        self.store.stop_consent(self.d)
+        self.assertTrue(self.store.progress(self.d)["complete"])
+        self.store.start_consent(self.d, kino)
+        self.ja(self.d, "Anna", "Ben", "Mia")
+        self.store.close(self.d)
+        self.fehler("consent_fixed", self.store.correct, self.d, {self.p["Ben"]: {kino: 2}})
+        self.assertEqual(self.store.evaluate_archived(self.d)["winners"], [kino])
+        self.assertIsNone(self.oeffnen().recovered)
+
+    def test_wer_geht_nimmt_die_antwort_mit(self):
+        d = self.regel()
+        self.ja(d, "Ben")
+        self.fehler("person_has_ratings", self.store.set_present, d, self.p["Ben"], False)
+        self.store.set_present(d, self.p["Ben"], False, True)
+        self.assertEqual(self.store.decision(d)["consent"]["answers"], {})
+        self.store.set_present(d, self.p["Anna"], False)
+        self.fehler("last_person", self.store.set_present, d, self.p["Mia"], False)
+
+    def test_alte_dateien_werden_ergaenzt(self):
+        self.fuellen(SZENARIO_1)
+        self.store.close(self.d)
+        self.anlegen()
+
+        def alt(daten):
+            for e in daten["decisions"] + daten["archive"]:
+                del e["method"], e["consent"]
+                e.pop("review", None)
+        store = self.schreibe(alt)
+        self.assertIsNone(store.recovered)
+        self.assertEqual((store.archive()[0]["method"], store.archive()[0]["review"]), ("stones", None))
+
+    def test_beschaedigter_konsent_faellt_auf(self):
+        d = self.regel()
+        self.ja(d, "Anna")
+        for kaputt in (lambda c: c.update(text=""), lambda c: c["answers"].update(weg={"ok": True, "reason": ""}),
+                       lambda c: c["answers"][self.p["Anna"]].update(ok=False), lambda c: c.pop("log")):
+            with self.subTest():
+                self.assertIsNotNone(self.schreibe(lambda x: kaputt(x["decisions"][-1]["consent"])).recovered)
+                self.store._save()
+
+
 class ArchivLoeschenTests(BewertungsBasis):
     def test_loeschen_loest_den_verweis_und_gibt_personen_frei(self):
         self.fuellen(SZENARIO_1)
@@ -697,14 +829,6 @@ class RandfallTests(BewertungsBasis):
         for leer in ("\u3164", "\u2800", "\u200b \u200d"):
             self.fehler("profile_name_empty", self.store.add_profile, leer, "#D64545")
         self.fehler("profile_name_taken", self.store.add_profile, "An\u200bna", "#D64545")
-
-    def schreibe(self, aendern, encoding="utf-8"):
-        with open(self.path, encoding="utf-8") as datei:
-            daten = json.load(datei)
-        aendern(daten)
-        with open(self.path, "w", encoding=encoding) as datei:
-            json.dump(daten, datei)
-        return self.oeffnen()
 
     def test_datum_und_surrogat_werden_geprueft(self):
         self.fuellen(SZENARIO_1)

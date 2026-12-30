@@ -46,7 +46,12 @@ Store(path=None, reserved_titles=())
     progress(id)                  done, open, next, rated, total, complete
     evaluate(id)                  Zwischenstand oder Ergebnis, siehe _evaluate
 
-    close(id)                     -> Archiv-id (gleich der Entscheidungs-id)
+    set_method(id, "stones"|"consent")          Steine legen oder alle fragen
+    start_consent(id, vorschlag)  nach den Steinen: Können alle mit dem Gewinner leben?
+    answer(id, person, ok, reason="") / consent_progress(id)
+    revise(id, text) / stop_consent(id)
+
+    close(id, review_days=None)   -> Archiv-id (gleich der Entscheidungs-id)
     new_round(id)                 -> id der neuen Entscheidung
 
     archive()                     neueste zuerst
@@ -66,9 +71,11 @@ import uuid
 SCHEMA_VERSION = 1
 SCALES = {"quick": 2, "exact": 10}      # Skala -> höchster Wert
 VISIBILITIES = ("hidden", "live")
+METHODS = ("stones", "consent")
 LANGUAGES = ("de", "en")
 MIN_PEOPLE, MAX_PEOPLE = 2, 10
 MAX_NAME, MAX_TITLE, MAX_QUESTION, MAX_DESCRIPTION = 20, 80, 140, 300
+MAX_CONSENT = 140       # ein Vorschlag, über den alle gefragt werden, darf länger sein
 _KEEP = object()                        # Kennzeichen für "nicht ändern"
 
 
@@ -186,8 +193,38 @@ def _check_people(people):
     _require(len({p["id"] for p in people}) == len(people))
 
 
+def _upgrade(data):
+    """Ergänzt Felder, die es in Dateien vor Version 1.2 noch nicht gab."""
+    for entry in data["decisions"] + data["archive"]:
+        entry.setdefault("method", "stones")
+        entry.setdefault("consent", None)
+    for entry in data["archive"]:
+        entry.setdefault("review", None)
+
+
+def _check_consent(consent, people, archived):
+    _require(_is_text(consent["text"]) and isinstance(consent["proposal"], str))
+    _require(set(consent["answers"]) <= people)
+    for answer in consent["answers"].values():
+        _require(isinstance(answer["ok"], bool) and isinstance(answer["reason"], str)
+                 and (answer["ok"] or _is_text(answer["reason"])))
+    for entry in consent["log"]:
+        _require(_is_text(entry["text"]) and all(
+            _is_text(o["name"]) and _is_text(o["reason"]) for o in entry["objections"]))
+    if archived:
+        _require(set(consent["answers"]) == people and all(a["ok"] for a in consent["answers"].values()))
+
+
 def _check_decision(d, people, archived):
     """Prüft eine offene (archived=False) oder abgelegte Entscheidung."""
+    asking = d["consent"] is not None
+    _require(d["method"] in METHODS)
+    if asking:
+        _check_consent(d["consent"], people, archived)
+    if archived:
+        _require(asking or d["method"] == "stones")
+    else:
+        _require(asking == (d["phase"] == "consent"))
     _require(_is_text(d["id"]) and isinstance(d["question"], str))
     _require(type(d["round"]) is int and (d["previous"] is None or isinstance(d["previous"], str)))
     _require(d["scale"] in SCALES and d["visibility"] in VISIBILITIES)
@@ -204,8 +241,10 @@ def _check_decision(d, people, archived):
     for row in d["ratings"].values():
         _require(set(row) <= ids
                  and all(_is_int(v, 0, SCALES[d["scale"]]) for v in row.values()))
-    if archived:
-        # Abgelegt wird nur, was vollständig bewertet ist
+    if d["method"] == "consent":
+        _require(not d["ratings"] and (not archived or people))
+    elif archived or asking:
+        # Abgelegt oder nachgefragt wird nur, was vollständig bewertet ist
         _require(people and set(d["ratings"]) == people
                  and all(set(row) == ids for row in d["ratings"].values()))
 
@@ -221,7 +260,7 @@ def _check_data(data):
     known = {p["id"] for p in data["profiles"]}
     _require(isinstance(data["decisions"], list) and isinstance(data["archive"], list))
     for d in data["decisions"]:
-        _require(d["phase"] in ("collect", "rate") and isinstance(d["present"], list)
+        _require(d["phase"] in ("collect", "rate", "consent") and isinstance(d["present"], list)
                  and set(d["present"]) <= known)
         _require(all(v["author"] is None or v["author"] in known for v in d["proposals"]))
         _check_decision(d, set(d["present"]), False)
@@ -231,6 +270,9 @@ def _check_data(data):
         _check_decision(a, {p["id"] for p in a["people"]}, True)
         _require(a["status"] in ("done", "continued") and _is_int(a["threshold"], 1, 10))
         _check_date(a["closed"])
+        if a["review"] is not None:
+            _require(re.fullmatch(r"\d{4}-\d\d-\d\d", a["review"]))
+            datetime.date.fromisoformat(a["review"])
         for entry in a["log"]:
             _check_date(entry["date"])
             _require(isinstance(entry["name"], str) and isinstance(entry["title"], str)
@@ -312,6 +354,7 @@ class Store:
             raise SKError("load_failed", path=self.path) from exc
         try:
             data = json.loads(raw.decode("utf-8-sig"))
+            _upgrade(data)
             _check_data(data)
             json.dumps(data, ensure_ascii=False).encode("utf-8")    # muss wieder speicherbar sein
             return data
@@ -459,7 +502,7 @@ class Store:
             "present": [p["id"] for p in self._data["profiles"]],
             "proposals": [{"id": _new_id(), "title": "", "description": "", "author": None,
                            "null": True}],
-            "ratings": {}}
+            "ratings": {}, "method": "stones", "consent": None}
         self._data["decisions"].append(decision)
         return decision["id"]
 
@@ -477,6 +520,13 @@ class Store:
     @_change
     def set_question(self, did, text):
         self._collecting(did)["question"] = self._check_question(text)
+
+    @_change
+    def set_method(self, did, method):
+        """„stones“: mehrere Ideen, Steine legen. „consent“: ein Vorschlag, alle fragen."""
+        if method not in METHODS:
+            raise SKError("setting_invalid", key="method")
+        self._collecting(did)["method"] = method
 
     @_change
     def set_scale(self, did, scale):
@@ -508,8 +558,9 @@ class Store:
         title = clean_text(title)
         if not title:
             raise SKError("proposal_title_empty")
-        if len(title) > MAX_TITLE:
-            raise SKError("proposal_title_too_long", max=MAX_TITLE)
+        longest = MAX_CONSENT if decision["method"] == "consent" else MAX_TITLE
+        if len(title) > longest:
+            raise SKError("proposal_title_too_long", max=longest)
         taken = {_key(v["title"]) for v in decision["proposals"]
                  if v["id"] != own_id and not v["null"]}
         if _key(title) in taken | self._reserved:
@@ -561,13 +612,18 @@ class Store:
     def set_present(self, did, pid, present, drop_ratings=False):
         decision = self._decision(did)
         name = self._profile(pid)["name"]
+        given = decision["ratings"]
+        if decision["phase"] == "consent":
+            if given:                   # Nachfrage zum Ergebnis: Die Runde steht fest
+                raise SKError("not_collecting")
+            given = decision["consent"]["answers"]
         if not present and pid in decision["present"]:
-            if decision["phase"] == "rate" and len(decision["present"]) == 1:
+            if decision["phase"] != "collect" and len(decision["present"]) == 1:
                 raise SKError("last_person")
-            if pid in decision["ratings"]:
+            if pid in given:
                 if not drop_ratings:
                     raise SKError("person_has_ratings", name=name)
-                del decision["ratings"][pid]
+                del given[pid]
         chosen = set(decision["present"]) - {pid} | ({pid} if present else set())
         decision["present"] = [p["id"] for p in self._data["profiles"] if p["id"] in chosen]
 
@@ -581,7 +637,12 @@ class Store:
             raise SKError("no_own_proposal")
         if len(decision["present"]) < MIN_PEOPLE:
             raise SKError("too_few_present", min=MIN_PEOPLE)
-        decision["phase"] = "rate"
+        if decision["method"] == "consent":
+            if len(decision["proposals"]) > 2:
+                raise SKError("one_proposal")
+            self._ask(decision, decision["proposals"][0])
+        else:
+            decision["phase"] = "rate"
 
     @_change
     def back_to_collect(self, did):
@@ -656,6 +717,89 @@ class Store:
             self._proposal(decision, vid)
             decision["ratings"].setdefault(pid, {})[vid] = value
 
+    # ---- Alle fragen (Konsent) -------------------------------------------
+    @staticmethod
+    def _ask(decision, proposal):
+        decision["phase"] = "consent"
+        decision["consent"] = {"proposal": proposal["id"], "text": proposal["title"],
+                               "answers": {}, "log": []}
+
+    def _asking(self, did):
+        decision = self._decision(did)
+        if decision["phase"] != "consent":
+            raise SKError("not_asking")
+        return decision
+
+    @_change
+    def start_consent(self, did, vid):
+        """Fragt nach den Steinen noch, ob alle mit einem Gewinner leben können."""
+        decision = self._rating(did)
+        if not self.progress(did)["complete"]:
+            raise SKError("not_complete")
+        proposal = self._proposal(decision, vid)
+        if proposal["null"] or vid not in self.evaluate(did)["winners"]:
+            raise SKError("not_winner")
+        self._ask(decision, proposal)
+
+    @_change
+    def answer(self, did, pid, ok, reason=""):
+        decision, reason = self._asking(did), clean_text(reason)
+        if pid not in decision["present"]:
+            raise SKError("person_not_present")
+        if not ok and not reason:
+            raise SKError("reason_empty")
+        if len(reason) > MAX_DESCRIPTION:
+            raise SKError("description_too_long", max=MAX_DESCRIPTION)
+        decision["consent"]["answers"][pid] = {"ok": bool(ok), "reason": "" if ok else reason}
+
+    def consent_progress(self, did):
+        """Wie `progress`, dazu in `objections`, wer Nein gesagt hat."""
+        decision = self._asking(did)
+        answers, present = decision["consent"]["answers"], decision["present"]
+        open_ = [p for p in present if p not in answers]
+        return {"done": [p for p in present if p in answers], "open": open_,
+                "next": open_[0] if open_ else None, "rated": len(answers), "total": len(present),
+                "complete": not open_,
+                "objections": [p for p in present if p in answers and not answers[p]["ok"]]}
+
+    @_change
+    def revise(self, did, text):
+        """Nach einem Nein: geänderter Vorschlag, und alle werden neu gefragt."""
+        decision, progress, text = self._asking(did), self.consent_progress(did), clean_text(text)
+        if not progress["complete"]:
+            raise SKError("not_complete")
+        if not progress["objections"]:
+            raise SKError("no_objections")
+        if not text:
+            raise SKError("proposal_title_empty")
+        if len(text) > MAX_CONSENT:
+            raise SKError("proposal_title_too_long", max=MAX_CONSENT)
+        consent = decision["consent"]
+        consent["log"].append({"text": consent["text"], "objections": [
+            {"name": self._profile(p)["name"], "reason": consent["answers"][p]["reason"]}
+            for p in progress["objections"]]})
+        consent.update(text=text, answers={})
+
+    @_change
+    def stop_consent(self, did):
+        """Zurück zum Ergebnis der Steine oder zum Vorschlag; die Antworten fallen weg."""
+        decision = self._asking(did)
+        if decision["method"] == "consent":
+            decision["phase"] = "collect"
+            decision["proposals"][0]["title"] = decision["consent"]["text"]
+        else:
+            decision["phase"] = "rate"
+        decision["consent"] = None
+
+    def due_reviews(self, today=None):
+        """Abgelegte Entscheidungen, die ihr noch einmal prüfen wolltet."""
+        today = today or datetime.date.today().isoformat()
+        return [a for a in self.archive() if a["review"] and a["review"] <= today]
+
+    @_change
+    def clear_review(self, aid):
+        self._archived(aid)["review"] = None
+
     # ---- Archiv ----------------------------------------------------------
     def _archived(self, aid):
         for snapshot in self._data["archive"]:
@@ -688,15 +832,22 @@ class Store:
                 row["rank"] = None
         return result
 
-    def _move_to_archive(self, did, status):
-        if not self.progress(did)["complete"]:
-            raise SKError("not_complete")
+    def _move_to_archive(self, did, status, review=None):
         decision = self._decision(did)
+        if decision["phase"] == "consent" and status == "done":
+            progress = self.consent_progress(did)
+            if progress["objections"] and progress["complete"]:
+                raise SKError("objections_open")
+        else:
+            progress = self.progress(did)
+        if not progress["complete"]:
+            raise SKError("not_complete")
         names = {p["id"]: p["name"] for p in self._data["profiles"]}
         snapshot = {key: decision[key] for key in (
-            "id", "question", "created", "round", "previous", "scale", "visibility", "ratings")}
+            "id", "question", "created", "round", "previous", "scale", "visibility", "ratings",
+            "method", "consent")}
         snapshot.update(
-            status=status, closed=_now(), threshold=self._data["settings"]["threshold"],
+            status=status, closed=_now(), review=review, threshold=self._data["settings"]["threshold"],
             people=[p for p in self.profiles() if p["id"] in decision["present"]],
             absent=[p for p in self.profiles() if p["id"] not in decision["present"]],
             proposals=[dict(v, author_name=names.get(v["author"])) for v in decision["proposals"]],
@@ -706,8 +857,9 @@ class Store:
         return did
 
     @_change
-    def close(self, did):
-        return self._move_to_archive(did, "done")
+    def close(self, did, review_days=None):
+        review = review_days and (datetime.date.today() + datetime.timedelta(days=review_days)).isoformat()
+        return self._move_to_archive(did, "done", review or None)
 
     @_change
     def new_round(self, did):
@@ -717,6 +869,13 @@ class Store:
         elif self._archived(did)["status"] == "continued":
             raise SKError("round_continued")
         old = self._archived(did)
+        old["review"] = None            # wird ja jetzt besprochen
+        consent, proposals = old["consent"], old["proposals"]
+        if consent:                     # weiter geht es mit dem Satz, auf den ihr euch geeinigt habt
+            agreed = dict(self._proposal(old, consent["proposal"]))
+            if agreed["title"] != consent["text"]:
+                agreed.update(title=consent["text"], description="")
+            proposals = [agreed, proposals[-1]]
         known = {p["id"] for p in self._data["profiles"]}
         decision = {
             "id": _new_id(), "question": old["question"], "created": _now(),
@@ -725,8 +884,8 @@ class Store:
             "present": [p["id"] for p in old["people"] if p["id"] in known],
             "proposals": [{"id": _new_id(), "title": v["title"], "description": v["description"],
                            "author": v["author"] if v["author"] in known else None,
-                           "null": v["null"]} for v in old["proposals"]],
-            "ratings": {}}
+                           "null": v["null"]} for v in proposals],
+            "ratings": {}, "method": "consent" if consent else "stones", "consent": None}
         self._data["decisions"].append(decision)
         return decision["id"]
 
@@ -736,6 +895,8 @@ class Store:
         snapshot = self._archived(aid)
         if snapshot["status"] == "continued":
             raise SKError("round_continued")
+        if snapshot["consent"]:
+            raise SKError("consent_fixed")
         names = {p["id"]: p["name"] for p in snapshot["people"]}
         changes = 0
         for pid, vid, value in self._parse_table(snapshot, table):

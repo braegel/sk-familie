@@ -3,6 +3,7 @@
 Ohne Bildschirm oder ohne passendes Tk werden alle Tests sichtbar übersprungen.
 """
 import json
+import datetime
 import os
 import re
 import string
@@ -173,6 +174,7 @@ class Bedienung(unittest.TestCase):
     # -- Abläufe
     def entscheidung(self, ohne=("Tom",), ideen=IDEEN, genau=False, live=False):
         self.klick("Neue Entscheidung")
+        self.klick("Steine legen")
         self.tippen(FRAGE)
         for idee in ideen:
             self.tippen(idee)
@@ -202,6 +204,74 @@ class Bedienung(unittest.TestCase):
 
     def matrix(self, result):
         return {self.app.title_of(z): (z["sum"], z["rank"]) for z in result["rows"]}
+
+
+class Konsent(Bedienung):
+    """Alle fragen: eigener Weg am Anfang oder Nachfrage nach den Steinen."""
+
+    def test_vorschlag_nein_aendern_ja(self):
+        self.klick("Neue Entscheidung")
+        self.klick("Alle fragen")
+        self.tippen("Handys am Tisch?")
+        self.tippen("Handys weg beim Essen")
+        self.assertFalse(self.app.idea_field.winfo_ismapped())      # einer genügt
+        self.klick("Tom")
+        self.klick("Los geht's")
+        self.assertIn("Jetzt ist Anna dran", self.text())
+        self.klick("Ja, damit kann ich leben")
+        self.klick("Nein, weil …")
+        self.klick("Speichern")
+        self.assertIn("was dich stört", self.text())
+        self.tippen("Oma ruft an")
+        self.assertIn("Jetzt ist Mia dran", self.text())
+        self.assertNotIn("Oma ruft an", self.text())                # bleibt geheim, bis alle gefragt sind
+        self.klick("Ja, damit kann ich leben")
+        self.assertIn("Ben: Oma ruft an", self.text())
+        self.assertNotIn("So machen wir's", [b.text for b in self.widgets(Btn)])
+        self.tippen(", außer Oma ruft an", enter=False)
+        self.klick("Noch einmal fragen")
+        for _ in range(3):
+            self.klick("Ja, damit kann ich leben")
+        self.assertIn("Alle können damit leben!", self.text())
+        self.klick("In 4 Wochen")
+        self.klick("So machen wir's")
+        self.assertIn("Handys weg beim Essen, außer Oma ruft an", self.text())
+        self.assertIn("Ihr schaut noch einmal:", self.text())
+        self.assertIsNotNone(self.app.store.archive()[0]["review"])
+        self.klick("Neu besprechen")
+        self.assertIn("Handys weg beim Essen, außer Oma ruft an", self.text())
+        self.assertEqual(self.fehler, [])
+
+    def test_nach_den_steinen(self):
+        self.entscheidung()
+        self.alle_bewerten({"Anna": (2, 2, 0, 1), "Ben": (2, 2, 0, 1), "Mia": (2, 2, 1, 1)})
+        self.klick("Können alle damit leben?")
+        self.klick("Ja, damit kann ich leben")
+        self.klick("← Zurück zum Ergebnis")
+        self.klick("Ja, zurück")
+        self.klick("Können alle damit leben?")
+        for _ in range(3):
+            self.klick("Ja, damit kann ich leben")
+        self.klick("So machen wir's")
+        self.assertIn("Alle können damit leben!", self.text())
+        self.assertNotIn("Korrigieren", [b.text for b in self.widgets(Btn)])
+        self.assertEqual(self.fehler, [])
+
+    def test_verfahren_noch_wechseln(self):
+        self.klick("Neue Entscheidung")
+        self.klick("Steine legen")
+        self.tippen("Handys?")
+        self.tippen("Weg damit")
+        self.tippen("Alle behalten")
+        self.klick("Mehr Optionen ▾")
+        self.klick("Alle fragen")
+        self.klick("Los geht's")
+        self.assertIn("genau einen Vorschlag", self.text())
+        self.klick("Löschen")
+        self.klick("Los geht's")
+        self.assertIn("Weg damit", self.text())
+        self.assertIn("Kannst du damit leben?", self.text())
+        self.assertEqual(self.fehler, [])
 
 
 class ArchivLoeschen(Bedienung):
@@ -285,6 +355,28 @@ class AnsichtenTests(Bedienung):
         store.correct(archiv, {p["Ben"]: {aids[0]: 3}})
         weiter, _ = neu("quick", "hidden", SZENARIO_1)
         runde2 = store.new_round(weiter)
+
+        def konsent(*antworten, start=True):
+            d = store.create_decision(FRAGE)
+            store.set_method(d, "consent")
+            store.add_proposal(d, "Beim Essen liegen alle Handys in der Küche, auch die der Eltern und der Gäste",
+                               "Außer jemand wartet auf einen wichtigen Anruf")
+            if start:
+                store.start_rating(d)
+            for pid, grund in zip(p.values(), antworten):
+                store.answer(d, pid, not grund, grund)
+            return d
+        vorschlag, fragen, ja = konsent(start=False), konsent(""), konsent("", "", "", "")
+        nein = konsent("", "Oma ruft immer beim Essen an", "Das finde ich ungerecht", "")
+        abgemacht = konsent("", "Oma ruft an", "", "")
+        store.revise(abgemacht, "Handys weg, außer Oma ruft an")
+        for pid in p.values():
+            store.answer(abgemacht, pid, True)
+        store.close(abgemacht, review_days=28)
+        with mock.patch("sk_engine.datetime") as uhr:       # vor langer Zeit abgemacht: Prüfen ist fällig
+            uhr.date.today.return_value = datetime.date(2020, 1, 1)
+            uhr.timedelta, uhr.datetime = datetime.timedelta, datetime.datetime
+            store.close(konsent("", "", "", ""), review_days=7)
         nur_null, _ = neu("quick", "hidden", {n: (2, 1, 1, 0) for n in ("Anna", "Ben", "Mia")})
         return [
             ("home", lambda: app.show(app.v_home)),
@@ -308,6 +400,15 @@ class AnsichtenTests(Bedienung):
             ("result_genau", lambda: (app.show(app.v_result, did=fertig2),
                                       app.z.update(matrix=True), app.refresh())),
             ("result_null", lambda: app.show(app.v_result, did=nur_null)),
+            ("method", lambda: app.show(app.v_method)),
+            ("collect_konsent", lambda: (app.show(app.v_collect, did=vorschlag),
+                                         app.z.update(options=True), app.refresh())),
+            ("consent", lambda: app.show(app.v_consent, did=fragen)),
+            ("consent_nein", lambda: (app.show(app.v_consent, did=fragen), app.z.update(no=True), app.refresh())),
+            ("consent_fertig", lambda: app.show(app.v_consent, did=nein)),
+            ("agreed_nein", lambda: app.show(app.v_agreed, did=nein)),
+            ("agreed", lambda: app.show(app.v_agreed, did=ja)),
+            ("archived_konsent", lambda: app.show(app.v_archived, aid=abgemacht)),
             ("archive", lambda: app.show(app.v_archive)),
             ("archived", lambda: app.show(app.v_archived, aid=archiv)),
             ("archived_weiter", lambda: app.show(app.v_archived, aid=weiter, origin=runde2)),
@@ -332,6 +433,7 @@ class AnsichtenTests(Bedienung):
 
     def test_sprache_wechseln_behaelt_eingaben(self):
         self.klick("Neue Entscheidung")
+        self.klick("Steine legen")
         self.tippen(FRAGE)
         self.tippen("Halb fer", enter=False)
         self.klick("EN")
@@ -592,6 +694,7 @@ class VerhaltenTests(Bedienung):
 
     def test_fehlermeldungen_beim_sammeln(self):
         self.klick("Neue Entscheidung")
+        self.klick("Steine legen")
         self.klick("Los geht's")
         self.assertIn("Schreibt zuerst auf, worum es geht.", self.text())
         self.assertEqual(self.app.store.open_decisions(), [], "Leere Entscheidungen entstehen nicht")
@@ -609,6 +712,7 @@ class VerhaltenTests(Bedienung):
 
     def test_zu_langer_text_wird_begrenzt(self):
         self.klick("Neue Entscheidung")
+        self.klick("Steine legen")
         self.tippen("ä" * 5000)
         self.assertEqual(len(self.app.question_field.get()), sk_app.MAX_QUESTION)
 
@@ -699,6 +803,7 @@ class PrueferTests(Bedienung):
         self.app.store.add_profile("Annabell", sk_app.PERSON_COLORS[5])
         self.app.store.add_profile("Theodora", sk_app.PERSON_COLORS[6])
         self.klick("Neue Entscheidung")
+        self.klick("Steine legen")
         self.assertIn("Annabell", self.text())
         self.assertIn("Theodora", self.text())
         self.pruefe_layout()
@@ -722,6 +827,7 @@ class PrueferTests(Bedienung):
 
     def test_hinweis_erst_ab_sechs_eigenen_ideen(self):
         self.klick("Neue Entscheidung")
+        self.klick("Steine legen")
         self.tippen(FRAGE)
         for i in range(5):
             self.tippen("Idee %d" % i)
@@ -758,6 +864,7 @@ class RobustheitTests(Bedienung):
 
     def test_gekuerzter_text_wird_auch_gespeichert(self):
         self.klick("Neue Entscheidung")
+        self.klick("Steine legen")
         self.fokus().insert(0, "f" * 500)
         self.taste("Return")
         self.fokus().insert(0, "i" * 200)
@@ -767,6 +874,7 @@ class RobustheitTests(Bedienung):
 
     def test_abgelehnte_idee_legt_keine_entscheidung_an(self):
         self.klick("Neue Entscheidung")
+        self.klick("Steine legen")
         self.klick("Hinzufügen")
         self.fokus().insert(0, TEXTE["de"]["null"])
         self.klick("Hinzufügen")
@@ -779,6 +887,7 @@ class RobustheitTests(Bedienung):
 
     def test_halbe_idee_bleibt_beim_wechsel_erhalten(self):
         self.klick("Neue Entscheidung")
+        self.klick("Steine legen")
         self.tippen(FRAGE)
         self.tippen("Halbe Idee", enter=False)
         self.klick("Archiv")
@@ -786,6 +895,7 @@ class RobustheitTests(Bedienung):
 
     def test_bearbeiten_bleibt_beim_wechsel_zur_naechsten_idee(self):
         self.klick("Neue Entscheidung")
+        self.klick("Steine legen")
         self.tippen(FRAGE)
         for idee in ("Kino", "Wandern"):
             self.tippen(idee)
@@ -796,6 +906,7 @@ class RobustheitTests(Bedienung):
 
     def test_speicherfehler_beim_verlassen_wird_gemeldet(self):
         self.klick("Neue Entscheidung")
+        self.klick("Steine legen")
         self.tippen(FRAGE, enter=False)
         with mock.patch("sk_engine.os.replace", side_effect=OSError(28, "voll")):
             self.klick("Archiv")
@@ -852,6 +963,7 @@ class RobustheitTests(Bedienung):
         self.klick("Weiter")
         self.klick("Ja, verwerfen")
         self.klick("Neue Entscheidung")
+        self.klick("Steine legen")
         self.klick("Mehr Optionen ▾")
         self.app.z["desc"] = "Nur Beschreibung"
         self.klick("Archiv")

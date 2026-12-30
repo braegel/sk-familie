@@ -73,8 +73,11 @@ td.v{min-width:44px;height:40px;font-weight:700;font-size:1.1em}td.s{font-weight
 input.bad{background:#F9C9C5;border:4px solid var(--red)}
 .sw{width:52px;height:52px;min-height:52px;border-radius:50%;padding:0;border:2px solid transparent;background-clip:padding-box}.sw.taken{transform:scale(.72)}.sw.sel{border:3px solid var(--ink);box-shadow:inset 0 0 0 4px #fff}
 .over{position:fixed;inset:0;background:#D8CDB4;display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}.over .card{max-width:680px;width:100%;padding:22px}
+.yesno{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0}.yesno button{min-height:100px;font-size:1.3em}
+.due{background:#E7F4EB;border-color:var(--green)}.wins .win{flex-direction:column;gap:10px}.wins button{font-size:19px}
 @media(max-width:700px){
 body{font-size:17px}
+.yesno button{font-size:1.1em;padding:8px}
 nav{position:static;gap:2px;padding:4px;justify-content:space-between}nav .gap{display:none}nav button{padding:6px 5px;font-size:14px;min-height:44px}nav:not(.first) .lang{display:none}
 main{padding:8px 12px 16px}footer{position:static;padding:10px 12px}footer .gap{display:none}footer button{flex:1 1 auto}
 h1{margin:.2em 0 .4em}.steps{font-size:15px;gap:6px}.steps b{padding:3px 8px}.av.xl{width:72px;height:72px;font-size:32px}
@@ -274,6 +277,52 @@ const TEXTE = {
   "err_not_complete": "Es sind noch nicht alle fertig.",
   "err_round_continued": "Diese Runde habt ihr weitergeführt. Ihr könnt sie nur ansehen.",
   "err_save_failed": "Speichern ging nicht. Vielleicht ist ein privates Fenster offen oder der Speicher voll.",
+  "method_title": "Wie wollt ihr entscheiden?",
+  "m_stones": "Steine legen",
+  "m_stones_help": "Ihr habt mehrere Ideen. Es gewinnt die Idee, die am wenigsten stört.",
+  "m_consent": "Alle fragen",
+  "m_consent_help": "Ihr habt einen Vorschlag, zum Beispiel eine Regel. Er gilt, wenn alle damit leben können.",
+  "proposal_label": "Euer Vorschlag",
+  "c_status": "Schreibt einen Vorschlag auf. Danach fragt ihr alle.",
+  "c_step2": "2 Alle fragen",
+  "c_step3": "3 Ergebnis",
+  "c_asked": "{x} von {y} gefragt",
+  "c_question": "Kannst du damit leben?",
+  "c_yes": "Ja, damit kann ich leben",
+  "c_no": "Nein, weil …",
+  "c_help": "Es muss nicht dein Liebling sein. Sag Nein, wenn es für dich wirklich nicht geht.",
+  "c_reason": "Was stört dich daran?",
+  "c_ok": "Alle können damit leben!",
+  "c_not_yet": "Noch nicht alle können damit leben.",
+  "c_objection": "{name}: {reason}",
+  "c_change": "Wie könnt ihr den Vorschlag ändern, damit es für alle geht?",
+  "c_again": "Noch einmal fragen",
+  "c_change_answer": "Antwort ändern",
+  "c_to_idea": "Zurück zum Vorschlag",
+  "c_to_stones": "Zurück zum Ergebnis",
+  "c_ask_stop": "Dann werden die Antworten gelöscht. Trotzdem zurück?",
+  "c_ask_stop_yes": "Ja, zurück",
+  "c_ask_leave": "{name} ist doch nicht dabei. Die Antwort von {name} wird gelöscht.",
+  "c_before": "Das hattet ihr vorher überlegt",
+  "c_ask_all": "Können alle damit leben?",
+  "phase_consent": "Ihr fragt gerade alle: {x} von {y} gefragt.",
+  "phase_consent_no": "Jemand hat Nein gesagt. Passt den Vorschlag an.",
+  "review_label": "Wann schaut ihr noch einmal, ob es passt?",
+  "review_0": "Gar nicht",
+  "review_7": "In 1 Woche",
+  "review_28": "In 4 Wochen",
+  "review_90": "In 3 Monaten",
+  "review_due": "Passt das noch für alle?",
+  "review_ok": "Passt noch",
+  "review_new": "Neu besprechen",
+  "review_on": "Ihr schaut noch einmal: {day}. {month} {year}",
+  "err_one_proposal": "Zum Fragen braucht ihr genau einen Vorschlag. Löscht die anderen oder legt Steine.",
+  "err_reason_empty": "Bitte schreib auf, was dich stört.",
+  "err_not_asking": "Ihr fragt gerade nicht.",
+  "err_not_winner": "Fragen könnt ihr nur nach der Idee, die gewonnen hat.",
+  "err_no_objections": "Niemand hat Nein gesagt.",
+  "err_objections_open": "Noch nicht alle können damit leben.",
+  "err_consent_fixed": "Alle haben Ja gesagt. Die Zahlen bleiben jetzt so.",
   "no_storage": "Dieser Browser speichert hier nichts. Vielleicht ist ein privates Fenster offen.",
   "web_note": "Alles bleibt in diesem Browser auf diesem Gerät. Wer die Browserdaten löscht, löscht auch eure Entscheidungen."
  },
@@ -459,6 +508,52 @@ const TEXTE = {
   "err_not_complete": "Not everyone is done yet.",
   "err_round_continued": "You continued this round. You can only look at it.",
   "err_save_failed": "Saving did not work. Maybe a private window is open or the storage is full.",
+  "method_title": "How do you want to decide?",
+  "m_stones": "Put down stones",
+  "m_stones_help": "You have several ideas. The idea that bothers you the least wins.",
+  "m_consent": "Ask everyone",
+  "m_consent_help": "You have one proposal, for example a rule. It counts if everyone can live with it.",
+  "proposal_label": "Your proposal",
+  "c_status": "Write down one proposal. Then you ask everyone.",
+  "c_step2": "2 Ask everyone",
+  "c_step3": "3 Result",
+  "c_asked": "{x} of {y} asked",
+  "c_question": "Can you live with this?",
+  "c_yes": "Yes, I can live with it",
+  "c_no": "No, because …",
+  "c_help": "It does not have to be your favorite. Say no if it really does not work for you.",
+  "c_reason": "What bothers you about it?",
+  "c_ok": "Everyone can live with it!",
+  "c_not_yet": "Not everyone can live with it yet.",
+  "c_objection": "{name}: {reason}",
+  "c_change": "How can you change the proposal so that it works for everyone?",
+  "c_again": "Ask again",
+  "c_change_answer": "Change an answer",
+  "c_to_idea": "Back to the proposal",
+  "c_to_stones": "Back to the result",
+  "c_ask_stop": "The answers will be deleted. Go back anyway?",
+  "c_ask_stop_yes": "Yes, go back",
+  "c_ask_leave": "{name} is not here after all. The answer from {name} will be deleted.",
+  "c_before": "What you thought of before",
+  "c_ask_all": "Can everyone live with it?",
+  "phase_consent": "You are asking everyone: {x} of {y} asked.",
+  "phase_consent_no": "Someone said no. Change the proposal.",
+  "review_label": "When will you check again if it still works?",
+  "review_0": "Not at all",
+  "review_7": "In 1 week",
+  "review_28": "In 4 weeks",
+  "review_90": "In 3 months",
+  "review_due": "Does this still work for everyone?",
+  "review_ok": "Still works",
+  "review_new": "Talk about it again",
+  "review_on": "You will check again: {day} {month} {year}",
+  "err_one_proposal": "To ask everyone you need exactly one proposal. Delete the others or put down stones.",
+  "err_reason_empty": "Please write down what bothers you.",
+  "err_not_asking": "You are not asking right now.",
+  "err_not_winner": "You can only ask about the idea that won.",
+  "err_no_objections": "Nobody said no.",
+  "err_objections_open": "Not everyone can live with it yet.",
+  "err_consent_fixed": "Everyone said yes. The numbers stay as they are now.",
   "no_storage": "This browser does not save anything here. Maybe a private window is open.",
   "web_note": "Everything stays in this browser on this device. If you clear the browser data, your decisions are deleted too."
  }
@@ -467,7 +562,7 @@ const TEXTE = {
 <script id="engine">
 "use strict";
 // Fachlogik, gleiche Regeln wie sk_engine.py. Ohne Zugriff auf die Seite, damit sie allein testbar ist.
-const SCALES = {quick: 2, exact: 10}, MAX = {name: 20, title: 80, question: 140, description: 300, people: 10};
+const SCALES = {quick: 2, exact: 10}, MAX = {name: 20, title: 80, question: 140, description: 300, people: 10, consent: 140};
 class SKError extends Error { constructor(code, details = {}) { super(code); this.code = code; this.details = details; } }
 const clone = x => JSON.parse(JSON.stringify(x));
 const len = s => [...s].length;
@@ -519,13 +614,30 @@ function evaluateCore(d, people, absent, threshold, ratings, final) {
     winners: rows.filter(r => r.winner).map(r => r.id)};
 }
 
+// Ergänzt Felder, die es in Daten vor Version 1.2 noch nicht gab
+function upgrade(data) {
+  for (const e of [...data.decisions, ...data.archive]) { e.method ??= "stones"; e.consent ??= null; }
+  for (const a of data.archive) a.review ??= null;
+}
+
 function checkData(data) {
   const need = c => { if (!c) throw new Error("Aufbau"); };
   const text = s => typeof s === "string" && s.trim() !== "";
   const date = s => need(/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(s) && !isNaN(Date.parse(s)));
   const persons = list => { need(Array.isArray(list) && new Set(list.map(p => p.id)).size === list.length);
     for (const p of list) need(text(p.id) && text(p.name) && /^#[0-9A-F]{6}$/.test(p.color)); };
+  const consent = (c, ids, archived) => {
+    need(text(c.text) && typeof c.proposal === "string" && Array.isArray(c.log));
+    const answers = Object.entries(c.answers);
+    for (const [pid, a] of answers) need(ids.has(pid) && typeof a.ok === "boolean" && typeof a.reason === "string" && (a.ok || text(a.reason)));
+    for (const e of c.log) need(text(e.text) && e.objections.every(o => text(o.name) && text(o.reason)));
+    if (archived) need(answers.length === ids.size && answers.every(([, a]) => a.ok));
+  };
   const decision = (d, ids, archived) => {
+    const asking = d.consent !== null;
+    need(["stones", "consent"].includes(d.method));
+    if (asking) consent(d.consent, ids, archived);
+    need(archived ? asking || d.method === "stones" : asking === (d.phase === "consent"));
     need(text(d.id) && typeof d.question === "string" && Number.isInteger(d.round) && Object.hasOwn(SCALES, d.scale)
       && ["hidden", "live"].includes(d.visibility));
     date(d.created);
@@ -534,7 +646,8 @@ function checkData(data) {
     const vids = new Set(d.proposals.map(v => v.id));
     for (const [pid, row] of Object.entries(d.ratings)) { need(ids.has(pid));
       for (const [vid, v] of Object.entries(row)) need(vids.has(vid) && isInt(v, 0, SCALES[d.scale])); }
-    if (archived) need(ids.size && [...ids].every(p => Object.keys(d.ratings[p]).length === vids.size));
+    if (d.method === "consent") need(!Object.keys(d.ratings).length && (!archived || ids.size));
+    else if (archived || asking) need(ids.size && [...ids].every(p => Object.keys(d.ratings[p]).length === vids.size));
   };
   need(data.schema_version === 1);
   const s = data.settings;
@@ -543,12 +656,13 @@ function checkData(data) {
   persons(data.profiles); need(data.profiles.length <= MAX.people);
   const known = new Set(data.profiles.map(p => p.id));
   for (const d of data.decisions) {
-    need(["collect", "rate"].includes(d.phase) && d.present.every(p => known.has(p)));
+    need(["collect", "rate", "consent"].includes(d.phase) && d.present.every(p => known.has(p)));
     decision(d, new Set(d.present), false);
   }
   for (const a of data.archive) {
     persons(a.people); persons(a.absent); decision(a, new Set(a.people.map(p => p.id)), true);
     need(["done", "continued"].includes(a.status) && isInt(a.threshold, 1, 10)); date(a.closed);
+    need(a.review === null || /^\d{4}-\d\d-\d\d$/.test(a.review) && !isNaN(Date.parse(a.review)));
     for (const e of a.log) { date(e.date); need(typeof e.name === "string" && Number.isInteger(e.old) && Number.isInteger(e.new)); }
   }
 }
@@ -601,7 +715,8 @@ class Engine {
     const s = this.data.settings, id = newId();
     this.data.decisions.push({id, question: "", created: now(), round: 1, previous: null, phase: "collect",
       scale: s.default_scale, visibility: s.default_visibility, present: this.data.profiles.map(p => p.id),
-      proposals: [{id: newId(), title: "", description: "", author: null, null: true}], ratings: {}});
+      proposals: [{id: newId(), title: "", description: "", author: null, null: true}], ratings: {},
+      method: "stones", consent: null});
     return id; }); }
   createWith(action) { return this.change(() => { const id = this.createDecision(); action(id); return id; }); }
   deleteDecision(id) { this.change(() => { this.data.decisions.splice(this.data.decisions.indexOf(this.#decision(id)), 1); }); }
@@ -609,6 +724,8 @@ class Engine {
     text = cleanText(text);
     if (len(text) > MAX.question) throw new SKError("question_too_long", {max: MAX.question});
     this.#decision(id, "collect").question = text; }); }
+  // "stones": mehrere Ideen, Steine legen. "consent": ein Vorschlag, alle fragen.
+  setMethod(id, method) { this.change(() => { this.#decision(id, "collect").method = method; }); }
   setScale(id, scale) { this.change(() => { const d = this.#decision(id);
     if (Object.keys(d.ratings).length && d.scale !== scale) throw new SKError("scale_locked"); d.scale = scale; }); }
   setVisibility(id, v) { this.change(() => { const d = this.#decision(id);
@@ -617,7 +734,8 @@ class Engine {
   #texts(d, title, description, own) {
     title = cleanText(title); description = cleanText(description);
     if (!title) throw new SKError("proposal_title_empty");
-    if (len(title) > MAX.title) throw new SKError("proposal_title_too_long", {max: MAX.title});
+    const max = d.method === "consent" ? MAX.consent : MAX.title;
+    if (len(title) > max) throw new SKError("proposal_title_too_long", {max});
     if (len(description) > MAX.description) throw new SKError("description_too_long", {max: MAX.description});
     if (this.reserved.has(keyOf(title)) || d.proposals.some(v => !v.null && v.id !== own && keyOf(v.title) === keyOf(title)))
       throw new SKError("proposal_title_taken", {title});
@@ -637,9 +755,11 @@ class Engine {
     d.proposals.splice(d.proposals.indexOf(v), 1); }); }
   setPresent(id, pid, present, drop = false) { this.change(() => {
     const d = this.#decision(id), name = this.#profile(pid).name;
+    const asking = d.phase === "consent", given = asking ? d.consent.answers : d.ratings;
+    if (asking && Object.keys(d.ratings).length) throw new SKError("not_collecting");   // Nachfrage: Die Runde steht fest
     if (!present && d.present.includes(pid)) {
-      if (d.phase === "rate" && d.present.length === 1) throw new SKError("last_person");
-      if (d.ratings[pid]) { if (!drop) throw new SKError("person_has_ratings", {name}); delete d.ratings[pid]; }
+      if (d.phase !== "collect" && d.present.length === 1) throw new SKError("last_person");
+      if (given[pid]) { if (!drop) throw new SKError("person_has_ratings", {name}); delete given[pid]; }
     }
     const chosen = new Set(d.present); present ? chosen.add(pid) : chosen.delete(pid);
     d.present = this.data.profiles.map(p => p.id).filter(p => chosen.has(p)); }); }
@@ -648,7 +768,9 @@ class Engine {
     if (!d.question) throw new SKError("question_empty");
     if (d.proposals.length < 2) throw new SKError("no_own_proposal");
     if (d.present.length < 2) throw new SKError("too_few_present", {min: 2});
-    d.phase = "rate"; }); }
+    if (d.method !== "consent") { d.phase = "rate"; return; }
+    if (d.proposals.length > 2) throw new SKError("one_proposal");
+    this.#ask(d, d.proposals[0]); }); }
   backToCollect(id) { this.change(() => { const d = this.#decision(id, "rate");
     if (Object.keys(d.ratings).length) throw new SKError("already_rated"); d.phase = "collect"; }); }
   // -- Bewerten
@@ -683,6 +805,39 @@ class Engine {
     return evaluateCore(d, this.profiles().filter(here), this.profiles().filter(p => !here(p)), this.data.settings.threshold,
       complete || d.visibility === "live" ? d.ratings : {}, complete);
   }
+  // -- Alle fragen (Konsent)
+  #ask(d, v) { d.phase = "consent"; d.consent = {proposal: v.id, text: v.title, answers: {}, log: []}; }
+  #asking(id) { const d = this.#decision(id); if (d.phase !== "consent") throw new SKError("not_asking"); return d; }
+  startConsent(id, vid) { this.change(() => {
+    const d = this.#decision(id, "rate"), v = this.#proposal(d, vid);
+    if (!this.progress(id).complete) throw new SKError("not_complete");
+    if (v.null || !this.evaluate(id).winners.includes(vid)) throw new SKError("not_winner");
+    this.#ask(d, v); }); }
+  answer(id, pid, ok, reason = "") { this.change(() => {
+    const d = this.#asking(id); reason = cleanText(reason);
+    if (!d.present.includes(pid)) throw new SKError("person_not_present");
+    if (!ok && !reason) throw new SKError("reason_empty");
+    if (len(reason) > MAX.description) throw new SKError("description_too_long", {max: MAX.description});
+    d.consent.answers[pid] = {ok, reason: ok ? "" : reason}; }); }
+  consentProgress(id) {
+    const d = this.#asking(id), a = d.consent.answers, open = d.present.filter(p => !a[p]), done = d.present.filter(p => a[p]);
+    return {done, open, next: open[0] ?? null, rated: done.length, total: d.present.length, complete: !open.length,
+      objections: done.filter(p => !a[p].ok)};
+  }
+  revise(id, text) { this.change(() => {
+    const d = this.#asking(id), pr = this.consentProgress(id), c = d.consent; text = cleanText(text);
+    if (!pr.complete) throw new SKError("not_complete");
+    if (!pr.objections.length) throw new SKError("no_objections");
+    if (!text) throw new SKError("proposal_title_empty");
+    if (len(text) > MAX.consent) throw new SKError("proposal_title_too_long", {max: MAX.consent});
+    c.log.push({text: c.text, objections: pr.objections.map(p => ({name: this.#profile(p).name, reason: c.answers[p].reason}))});
+    c.text = text; c.answers = {}; }); }
+  stopConsent(id) { this.change(() => {
+    const d = this.#asking(id);
+    if (d.method === "consent") { d.phase = "collect"; d.proposals[0].title = d.consent.text; } else d.phase = "rate";
+    d.consent = null; }); }
+  dueReviews(today = now().slice(0, 10)) { return this.archive().filter(a => a.review && a.review <= today); }
+  clearReview(id) { this.change(() => { this.#archived(id).review = null; }); }
   // -- Archiv
   #archived(id) { const a = this.data.archive.find(a => a.id === id); if (!a) throw new SKError("decision_unknown"); return a; }
   archive() { return clone(this.data.archive).reverse(); }
@@ -696,31 +851,45 @@ class Engine {
     if (!done) for (const row of r.rows) row.rank = null;
     return r;
   }
-  #toArchive(id, status) {
-    if (!this.progress(id).complete) throw new SKError("not_complete");
-    const d = this.#decision(id), here = p => d.present.includes(p.id);
+  #toArchive(id, status, review = null) {
+    const d = this.#decision(id), asked = d.phase === "consent" && status === "done";
+    const pr = asked ? this.consentProgress(id) : this.progress(id);
+    if (!pr.complete) throw new SKError("not_complete");
+    if (asked && pr.objections.length) throw new SKError("objections_open");
+    const here = p => d.present.includes(p.id);
     const names = Object.fromEntries(this.data.profiles.map(p => [p.id, p.name]));
     this.data.archive.push({id, question: d.question, created: d.created, round: d.round, previous: d.previous,
-      scale: d.scale, visibility: d.visibility, ratings: d.ratings, status, closed: now(),
+      scale: d.scale, visibility: d.visibility, ratings: d.ratings, status, closed: now(), review, method: d.method, consent: d.consent,
       threshold: this.data.settings.threshold, people: this.profiles().filter(here),
       absent: this.profiles().filter(p => !here(p)),
       proposals: d.proposals.map(v => ({...v, author_name: names[v.author] ?? null})), log: []});
     this.data.decisions.splice(this.data.decisions.indexOf(d), 1);
   }
-  close(id) { this.change(() => this.#toArchive(id, "done")); return id; }
+  close(id, days = 0) { this.change(() => {
+    const day = new Date(now().slice(0, 10) + "T00:00:00Z"); day.setUTCDate(day.getUTCDate() + days);
+    this.#toArchive(id, "done", days ? day.toISOString().slice(0, 10) : null); }); return id; }
   newRound(id) { return this.change(() => {
     if (this.data.decisions.some(d => d.id === id)) this.#toArchive(id, "continued");
     else if (this.#archived(id).status === "continued") throw new SKError("round_continued");
     const old = this.#archived(id), known = new Set(this.data.profiles.map(p => p.id)), neu = newId();
+    let proposals = old.proposals;
+    old.review = null;                    // wird ja jetzt besprochen
+    if (old.consent) {                    // weiter geht es mit dem Satz, auf den ihr euch geeinigt habt
+      const agreed = {...this.#proposal(old, old.consent.proposal)};
+      if (agreed.title !== old.consent.text) Object.assign(agreed, {title: old.consent.text, description: ""});
+      proposals = [agreed, proposals.at(-1)];
+    }
     this.data.decisions.push({id: neu, question: old.question, created: now(), round: old.round + 1, previous: id,
       phase: "collect", scale: old.scale, visibility: old.visibility,
       present: old.people.map(p => p.id).filter(p => known.has(p)),
-      proposals: old.proposals.map(v => ({id: newId(), title: v.title, description: v.description,
-        author: known.has(v.author) ? v.author : null, null: v.null})), ratings: {}});
+      proposals: proposals.map(v => ({id: newId(), title: v.title, description: v.description,
+        author: known.has(v.author) ? v.author : null, null: v.null})), ratings: {},
+      method: old.consent ? "consent" : "stones", consent: null});
     return neu; }); }
   correct(id, table) { return this.change(() => {
     const a = this.#archived(id); let changes = 0;
     if (a.status === "continued") throw new SKError("round_continued");
+    if (a.consent) throw new SKError("consent_fixed");
     for (const [pid, vid, value] of this.#table(a, table)) {
       const person = a.people.find(p => p.id === pid), v = this.#proposal(a, vid);
       if (!person) throw new SKError("person_not_present");
@@ -772,7 +941,7 @@ function save(data) { const text = JSON.stringify(data); localStorage.setItem(KE
 function load() {
   let data = null;
   try { seen = localStorage.getItem(KEY); } catch { startHint = "no_storage"; }
-  if (seen) try { data = JSON.parse(seen); checkData(data); } catch {
+  if (seen) try { data = JSON.parse(seen); upgrade(data); checkData(data); } catch {
     data = null; startHint = "recovered";
     try { localStorage.setItem(KEY + "-defekt-" + Date.now(), seen); } catch { startHint = "no_storage"; }
   }
@@ -856,19 +1025,20 @@ function personButtons(people, here, choose) {
       () => choose(p.id), "person" + (on ? "" : ".off"), {"aria-pressed": String(on)});
   }));
 }
-function stepper(active, did, who) {
-  const box = h("div.status", {}, h("div.steps", {}, [1, 2, 3].map(i => h(i === active ? "b" : "span", {}, t("step" + i)))));
-  if (!did) return [box, h("p", {}, t("status_collect") + " " + t("ideas_rule"))];
-  const pr = engine.progress(did), people = Object.fromEntries(engine.profiles().map(p => [p.id, p]));
+function stepper(active, did, who, consent = did && engine.decision(did).phase === "consent") {
+  const box = h("div.status", {}, h("div.steps", {}, [1, 2, 3].map(i => h(i === active ? "b" : "span", {}, t((consent && i > 1 ? "c_step" : "step") + i)))));
+  if (!did) return [box, h("p", {}, consent ? t("c_status") : t("status_collect") + " " + t("ideas_rule"))];
+  const pr = consent ? engine.consentProgress(did) : engine.progress(did), people = Object.fromEntries(engine.profiles().map(p => [p.id, p]));
   const letters = initials(engine.profiles());
   const group = (key, ids) => ids.length && h("span", {}, t(key), ids.map(id => h("span", {title: people[id].name}, avatar(people[id], letters[id]))));
   box.append(...[group("st_done", pr.done), who && group("st_turn", [who]), group("st_open", pr.open.filter(p => p !== who)),
-    h("span.n", {}, t("rated", {x: pr.rated, y: pr.total}))].filter(Boolean));
+    h("span.n", {}, t(consent ? "c_asked" : "rated", {x: pr.rated, y: pr.total}))].filter(Boolean));
   return box;
 }
 const openDecision = did => {
   const d = engine.decision(did);
-  show(d.phase === "collect" ? "collect" : engine.progress(did).complete ? "result" : "hub", {did});
+  if (d.phase === "consent") show(engine.consentProgress(did).complete ? "agreed" : "consent", {did});
+  else show(d.phase === "collect" ? "collect" : engine.progress(did).complete ? "result" : "hub", {did});
 };
 
 function render() {
@@ -896,11 +1066,14 @@ const focusKey = key => [...document.querySelectorAll("[data-key]")].find(e => e
 const VIEWS = {
   home() {
     const list = engine.openDecisions();
-    return {page: [heading(t("home_title")), btn(t("new_decision"), () => show("collect"), "primary.huge"),
+    return {page: [heading(t("home_title")), btn(t("new_decision"), () => show("method"), "primary.huge"),
+      engine.dueReviews().map((a, i) => h("div.card.due", i ? {} : {style: {marginTop: "20px"}}, h("p.b", {}, t("review_due")), h("p", {}, a.question),
+        h("div.t.b", {}, a.consent.text), h("div.row", {style: {justifyContent: "flex-end", marginTop: "8px"}},
+          btn(t("review_new"), () => improve(a.id)), btn(t("review_ok"), () => attempt(() => engine.clearReview(a.id)) && render(), "go")))),
       h("p", {style: {marginTop: "24px"}, class: list.length ? "t b" : "m"}, t(list.length ? "home_open" : "home_empty")),
       list.map(d => {
-        const pr = engine.progress(d.id), question = d.question || t("no_question");
-        const state = d.phase === "collect" ? t("phase_collect") : pr.complete ? t("phase_result") : t("phase_rate", {x: pr.rated, y: pr.total});
+        const asking = d.phase === "consent", pr = asking ? engine.consentProgress(d.id) : engine.progress(d.id), question = d.question || t("no_question");
+        const state = d.phase === "collect" ? t("phase_collect") : pr.complete && pr.objections?.length ? t("phase_consent_no") : pr.complete ? t("phase_result") : t(asking ? "phase_consent" : "phase_rate", {x: pr.rated, y: pr.total});
         return h("div.card.row", {}, h("div.grow", {}, h("div.t.b", {}, question),
           h("div.m", {}, (d.round > 1 ? t("round", {n: d.round}) + " · " : "") + state)),
           btn(t("delete"), () => ask(t("ask_delete", {question}), t("delete"), () => attempt(() => engine.deleteDecision(d.id)) && render()), "danger"),
@@ -908,11 +1081,18 @@ const VIEWS = {
       })]};
   },
 
+  method() {
+    return {page: [heading(t("method_title")), ["stones", "consent"].map(m => h("div.card", {},
+      btn(t("m_" + m), () => show("collect", {method: m}), "primary.huge"), h("p", {style: {marginTop: "8px"}}, t("m_" + m + "_help"))))],
+      footer: [btn("← " + t("back"), () => show("home")), h("span.gap")]};
+  },
+
   collect() {
     const d = args.did ? engine.decision(args.did) : null, people = engine.profiles(), settings = engine.settings();
     const names = Object.fromEntries(people.map(p => [p.id, p.name]));
     // Die Entscheidung entsteht erst mit der ersten gültigen Eingabe.
-    const change = action => attempt(() => { args.did ? action(args.did) : args.did = engine.createWith(action); });
+    const change = action => attempt(() => { args.did ? action(args.did) : args.did = engine.createWith(id => { engine.setMethod(id, args.method || "stones"); action(id); }); });
+    const consent = (d ? d.method : args.method) === "consent", single = consent && d?.proposals.length > 1;    // einer genügt
     const saveQuestion = () => {
       const text = cleanText(z.question);
       if (!args.did && !text || args.did && engine.decision(args.did).question === text) return true;
@@ -934,30 +1114,32 @@ const VIEWS = {
     const labelled = (key, el) => h("label", {}, t(key), el);
     const question = field("question", d?.question, MAX.question, {"aria-label": t("question_label"), onblur: saveQuestion,
       enter: () => saveQuestion() && focusKey("title")});
-    const title = field("title", "", MAX.title, {"aria-label": t("ideas_label"), enter: addIdea});
+    const title = field("title", "", consent ? MAX.consent : MAX.title, {"aria-label": t(consent ? "proposal_label" : "ideas_label"), enter: addIdea});
     const ideas = d ? d.proposals.slice(0, -1).reverse() : [];
     const editor = () => h("div.card", {onkeydown: e => e.key === "Escape" && cancelEdit()},
-      labelled("edit_title", field("e_title", "", MAX.title, {enter: saveIdea})),
+      labelled("edit_title", field("e_title", "", consent ? MAX.consent : MAX.title, {enter: saveIdea})),
       labelled("edit_desc", field("e_desc", "", MAX.description, {enter: saveIdea, class: "small"})),
       h("label", {}, t("edit_author")), segments(authors, z.e_author ?? null, v => { z.e_author = v; render(); }),
       h("div.row", {style: {justifyContent: "flex-end", marginTop: "10px"}}, btn(t("cancel"), cancelEdit), btn(t("save"), saveIdea, "primary")));
-    const options = () => h("div.card", {}, labelled("next_desc", field("desc", "", MAX.description, {class: "small"})),
-      h("label", {}, t("next_author")), segments(authors, z.author ?? null, v => { z.author = v; render(); }),
-      h("label", {}, t("scale_label")), segments(scales(), d?.scale ?? settings.default_scale, v => change(id => engine.setScale(id, v)) && render()),
+    const method = m => { if (args.did ? change(id => engine.setMethod(id, m)) : (args.method = m)) { message = null; render(); } };
+    const options = () => h("div.card", {}, h("label", {}, t("method_title")),
+      segments([["stones", t("m_stones")], ["consent", t("m_consent")]], consent ? "consent" : "stones", method), !single && [labelled("next_desc", field("desc", "", MAX.description, {class: "small"})),
+      h("label", {}, t("next_author")), segments(authors, z.author ?? null, v => { z.author = v; render(); })],
+      !consent && [h("label", {}, t("scale_label")), segments(scales(), d?.scale ?? settings.default_scale, v => change(id => engine.setScale(id, v)) && render()),
       h("label", {}, t("vis_label")), segments(visibilities(), d?.visibility ?? settings.default_visibility,
-        v => change(id => engine.setVisibility(id, v)) && render()));
+        v => change(id => engine.setVisibility(id, v)) && render())]);
     const here = d ? d.present : people.map(p => p.id);
     const start = () => {
       if (!leave()) return;
       if (!cleanText(z.question)) { hint(t("err_question_empty"), true); focusKey("question"); return; }
-      if (attempt(() => engine.startRating(args.did))) show("hub", {did: args.did});
+      if (attempt(() => engine.startRating(args.did))) openDecision(args.did);
       else if (!engine.decision(args.did).proposals[1]) focusKey("title");
     };
-    return {focus: d?.question ? "title" : "question", page: [stepper(1), h("div.collect", {}, h("div", {},
+    return {focus: d?.question ? "title" : "question", page: [stepper(1, null, null, consent), h("div.collect", {}, h("div", {},
       d?.previous && h("div.row", {}, h("b", {}, t("round", {n: d.round})),
         btn(t("see_previous"), () => go("archived", {aid: d.previous, origin: args.did}))),
-      h("label", {}, t("question_label")), question, h("label", {}, t("ideas_label")),
-      h("div.row", {style: {flexWrap: "nowrap", marginBottom: "10px"}}, title, btn(t("add"), addIdea, "primary")),
+      h("label", {}, t("question_label")), question, h("label", {}, t(consent ? "proposal_label" : "ideas_label")),
+      !single && h("div.row", {style: {flexWrap: "nowrap", marginBottom: "10px"}}, title, btn(t("add"), addIdea, "primary")),
       ideas.length > 5 && h("p.b", {}, "→ " + t("ideas_many")),
       ideas.map(v => v.id === z.edit ? editor() : h("div.card.row", {}, h("div.grow", {}, h("div.t", {}, v.title),
         (v.author || v.description) && h("div.m", {}, [v.author && t("by", {name: names[v.author]}), v.description].filter(Boolean).join(" · "))),
@@ -965,7 +1147,7 @@ const VIEWS = {
           if (z.edit && !saveIdea()) return;
           Object.assign(z, {edit: v.id, e_title: v.title, e_desc: v.description, e_author: v.author}); render(); focusKey("e_title");
         }), btn(t("delete"), () => attempt(() => engine.deleteProposal(args.did, v.id)) && render(), "danger"))),
-      h("div.card", {style: {background: "#F7F0E0"}}, h("div.t", {}, t("null")), h("div.m", {}, t("null_note"))),
+      !consent && h("div.card", {style: {background: "#F7F0E0"}}, h("div.t", {}, t("null")), h("div.m", {}, t("null_note"))),
       btn(z.options ? t("less") + " ▴" : t("more") + " ▾", () => { z.options = !z.options; render(); }, "", {"aria-expanded": String(!!z.options)}),
       z.options && h("div", {style: {marginTop: "10px"}}, options())),
       h("div.card", {}, h("b", {}, t("present_label")), h("p.m", {style: {marginBottom: "8px"}}, t("present_help")),
@@ -1026,12 +1208,51 @@ const VIEWS = {
   },
 
   people({did}) {
-    const d = engine.decision(did), people = engine.profiles();
+    const d = engine.decision(did), people = engine.profiles(), asking = d.phase === "consent", given = asking ? d.consent.answers : d.ratings;
     const change = (pid, drop) => attempt(() => engine.setPresent(did, pid, !d.present.includes(pid), drop)) && (message = null, render());
     return {page: [stepper(2, did), heading(t("who_is_here")), h("p.m", {style: {marginBottom: "12px"}}, t("people_help")),
-      personButtons(people, d.present, pid => d.ratings[pid] && d.present.length > 1
-        ? ask(t("ask_leave", {name: people.find(p => p.id === pid).name}), t("ask_leave_yes"), () => change(pid, true)) : change(pid, false))],
+      personButtons(people, d.present, pid => given[pid] && d.present.length > 1
+        ? ask(t(asking ? "c_ask_leave" : "ask_leave", {name: people.find(p => p.id === pid).name}), t("ask_leave_yes"), () => change(pid, true)) : change(pid, false))],
       footer: btn(t("continue"), () => openDecision(did), "primary.big")};
+  },
+
+  // Reihum: Kannst du damit leben? Antworten anderer sind hier nie zu sehen.
+  consent({did, who}) {
+    const d = engine.decision(did), pr = engine.consentProgress(did), people = Object.fromEntries(engine.profiles().map(p => [p.id, p]));
+    const letters = initials(engine.profiles()), c = d.consent, idea = d.proposals.find(v => v.id === c.proposal);
+    who = who || pr.next;
+    const answer = ok => attempt(() => engine.answer(did, who, ok, ok ? "" : z.reason)) ? openDecision(did) : focusKey("reason");
+    if (z.no) dirty = () => Boolean(cleanText(z.reason));
+    return {page: [stepper(2, did, who), h("div.c", {}, who ? [avatar(people[who], letters[who], ".xl"),
+        h("p.t.b", {}, t(pr.done.includes(who) ? "turn_done" : "turn", {name: people[who].name})), h("p.m", {}, d.question), h("h1", {style: {margin: "0"}}, c.text),
+        idea.description && idea.title === c.text && h("p.m", {}, idea.description), h("p.t.m", {style: {margin: "10px 0"}}, t("c_question"))]
+      : [h("h1", {}, t("all_done")), h("p", {style: {margin: "14px 0 24px"}}, btn(t("to_result"), () => show("agreed", {did}), "primary.big"))]),
+      who && (z.no ? h("div", {}, h("label", {}, t("c_reason"), field("reason", "", MAX.description, {enter: () => answer(false)})),
+          h("div.row", {style: {justifyContent: "flex-end", margin: "10px 0"}}, btn(t("cancel"), () => { z.no = false; z.reason = ""; message = null; render(); }),
+            btn(t("save"), () => answer(false), "primary")))
+        : [h("div.yesno", {}, btn(t("c_yes"), () => answer(true), "go"), btn(t("c_no"), () => { z.no = true; render(); focusKey("reason"); }, "danger")),
+          h("p.m.c", {style: {marginBottom: "14px"}}, t("c_help"))]),
+      h("p.b", {}, t(who ? "someone_else" : "change_who")),
+      h("div.flow", {}, d.present.filter(p => p !== who).map(p => { const done = pr.done.includes(p);
+        return btn([avatar(people[p], letters[p]), h("span", {}, people[p].name, h("small", {}, (done ? "✓ " : "") + t(done ? "is_done" : "is_open")))],
+          () => go("consent", {did, who: p}), "person"); }))],
+      footer: [d.method === "consent" && btn(t("who_is_here"), () => go("people", {did})), stopButton(did, d), h("span.gap")]};
+  },
+
+  // Alle sind gefragt: Der Vorschlag gilt, oder ihr ändert ihn und fragt noch einmal.
+  agreed({did}) {
+    const d = engine.decision(did), pr = engine.consentProgress(did), c = d.consent, no = pr.objections.length > 0;
+    const names = Object.fromEntries(engine.profiles().map(p => [p.id, p.name]));
+    const again = () => attempt(() => engine.revise(did, z.text)) ? openDecision(did) : focusKey("text");
+    if (no) dirty = () => cleanText(z.text) !== c.text;
+    z.days ??= 0;
+    return {focus: no && "text", page: [stepper(3, did), no ? [heading(t("c_not_yet")),
+        h("div.card", {}, h("div.t.b", {}, c.text), objections(pr.objections.map(p => ({name: names[p], reason: c.answers[p].reason})))),
+        h("div.card", {}, h("label", {}, t("c_change"), field("text", c.text, MAX.consent, {enter: again})))]
+      : [agreedCard(d.question, c.text), h("div.card", {}, h("p.b", {}, t("review_label")),
+          segments([0, 7, 28, 90].map(n => [n, t("review_" + n)]), z.days, n => { z.days = n; render(); }))], consentLog(c)],
+      footer: [btn(t("c_change_answer"), () => go("consent", {did})), stopButton(did, d), h("span.gap"), no ? btn(t("c_again"), again, "primary")
+        : btn(t("accept"), () => { if (attempt(() => engine.close(did, z.days))) { show("archived", {aid: did}); hint(t("saved_archive")); } }, "go")]};
   },
 
   table({did}) {
@@ -1049,7 +1270,8 @@ const VIEWS = {
   },
 
   result({did}) {
-    return {page: [stepper(3, did), resultBody(engine.decision(did).question, engine.evaluate(did))],
+    return {page: [stepper(3, did), resultBody(engine.decision(did).question, engine.evaluate(did),
+        vid => attempt(() => engine.startConsent(did, vid)) && openDecision(did))],
       footer: [btn(t("change_rating"), () => show("hub", {did})), h("span.gap"), btn(t("improve"), () => improve(did)),
         btn(t("accept"), () => { if (attempt(() => engine.close(did))) { show("archived", {aid: did}); hint(t("saved_archive")); } }, "go")]};
   },
@@ -1059,7 +1281,7 @@ const VIEWS = {
     page = Math.min(page, Math.floor(Math.max(0, all.length - 1) / size));       // letzte Seite leer gelöscht
     return {page: [heading(t("archive_title")), !all.length && h("p.m", {}, t("archive_empty")), all.slice(page * size, (page + 1) * size).map(a =>
       h("div.card.row", {}, h("div.grow", {}, h("div.t.b", {}, a.question), h("div.t", {}, a.status === "continued" ? t("continued")
-        : t("result_was", {titles: engine.evaluateArchived(a.id).rows.filter(r => r.winner).map(titleOf).join(" / ")})), h("div.m", {}, closed(a))),
+        : a.consent ? t("result_was", {titles: a.consent.text}) : t("result_was", {titles: engine.evaluateArchived(a.id).rows.filter(r => r.winner).map(titleOf).join(" / ")})), h("div.m", {}, closed(a))),
         btn(t("delete"), () => ask(t("ask_delete", {question: a.question}), t("delete"),
           () => attempt(() => engine.deleteArchived(a.id)) && show("archive", {page})), "danger"),
         btn(t("show"), () => show("archived", {aid: a.id, page}), "primary"))),
@@ -1068,14 +1290,17 @@ const VIEWS = {
   },
 
   archived({aid, origin, page}) {
-    const a = engine.archived(aid), done = a.status === "done";
+    const a = engine.archived(aid), done = a.status === "done", c = a.consent, [year, month, day] = (a.review || "").split("-");
     return {page: [h("div.row", {style: {marginBottom: "8px"}}, h("span.m.grow", {}, closed(a)),
         a.previous && btn(t("see_previous"), () => show("archived", {aid: a.previous, origin}))),
-      !done && [h("h2", {}, a.question), h("p", {style: {marginBottom: "12px"}}, t("continued_note"))], resultBody(a.question, engine.evaluateArchived(aid)),
+      !done && [h("h2", {}, a.question), h("p", {style: {marginBottom: "12px"}}, t("continued_note"))], 
+      c && [agreedCard(a.question, c.text), a.review && h("p.b", {style: {marginBottom: "12px"}}, t("review_on",
+        {day: +day, year, month: t("months").split(" ")[month - 1]})), consentLog(c)],
+      a.method === "stones" && resultBody(a.question, engine.evaluateArchived(aid), null, !!c),
       a.log.length > 0 && h("div.card", {style: {marginTop: "10px"}}, h("h2", {}, t("log_title")), a.log.map(e => h("p", {},
         t("log_line", {date: when(e.date), name: e.name, title: titleOf(e), old: e.old, new: e.new}))))],
       footer: [btn("← " + t("back"), () => origin ? openDecision(origin) : show("archive", {page})), h("span.gap"),
-        done && btn(t("correct"), () => show("correct", {aid})), done && btn(t("improve"), () => improve(aid))]};
+        done && !c && btn(t("correct"), () => show("correct", {aid})), done && btn(t(c ? "review_new" : "improve"), () => improve(aid))]};
   },
 
   family() {
@@ -1110,6 +1335,14 @@ const VIEWS = {
       box("set_language", [["de", "Deutsch"], ["en", "English"]], "language"), h("p.m", {}, t("web_note"))]};
   },
 };
+const objections = list => list.map(o => h("p.ask", {}, t("c_objection", o)));
+const agreedCard = (question, text) => h("div.win", {}, h("p.t", {}, question), h("div.big", {}, text), h("p", {}, t("c_ok")));
+const consentLog = c => c.log.length > 0 && h("div.card", {}, h("h2", {}, t("c_before")), c.log.map(e => [h("p", {}, e.text), objections(e.objections)]));
+function stopButton(did, d) {
+  const stop = () => attempt(() => engine.stopConsent(did)) && openDecision(did);
+  return btn("← " + t(d.method === "consent" ? "c_to_idea" : "c_to_stones"), () => Object.keys(d.consent.answers).length
+    ? ask(t("c_ask_stop"), t("c_ask_stop_yes"), stop) : stop());
+}
 const closed = a => (a.round > 1 ? t("round", {n: a.round}) + " · " : "") + when(a.closed);
 const chip = (scale, v) => h("span.stone", {style: {...paint(valueColor(scale, v)), borderRadius: "6px"}}, v);
 function begin(did, pid, after) {
@@ -1155,7 +1388,8 @@ function matrix(r) {
       h("td.s", {}, row.sum ?? "–"), h("td.s", {}, row.rank ?? "–"))))),
     r.absent.map(p => h("div.row", {style: {marginTop: "6px"}}, avatar(p, letters[p.id]), h("b", {}, p.name), h("span.m", {}, t("not_voted"))))];
 }
-function resultBody(question, r) {
+// `askAll` bietet an, zu einem Gewinner noch alle zu fragen; haben alle Ja gesagt (`agreed`), folgen nur noch die Steine.
+function resultBody(question, r, askAll = null, agreed = false) {
   const winners = r.rows.filter(x => x.winner), quick = r.scale === "quick", letters = initials([...r.people, ...r.absent]);
   const rows = [...r.rows].sort((a, b) => a.sum - b.sum), most = Math.max(1, rows.at(-1).sum);
   const heap = row => {                   // höchstens drei Lagen; jeder Stein trägt Farbe und Kürzel
@@ -1167,17 +1401,19 @@ function resultBody(question, r) {
   const bar = row => { const parts = r.people.filter(p => row.values[p.id]);
     return h("div", {}, h("div.bar", {style: {width: 100 * row.sum / most + "%"}}, parts.map(p => h("i", {style: {background: p.color, flex: row.values[p.id] + " 0 0"}}))),
       h("small", {}, parts.map(p => letters[p.id] + "\u00a0" + row.values[p.id]).join(" · "))); };
-  return [winners.length === 1 && h("div.win", {}, h("p.t", {}, question), h("div.big", {}, titleOf(winners[0])),
+  return [winners.length === 1 && !agreed && h("div.win", {}, h("p.t", {}, question), h("div.big", {}, titleOf(winners[0])),
       h("p", {}, winners[0].null ? t("null_line") : t("winner_line", {title: winners[0].title}))),
-    winners.length > 1 && [h("p.t.c", {}, question), h("p.b.c", {}, t("tie_line")), h("div.wins", {}, winners.map(w => h("div.win", {}, titleOf(w))))],
+    winners.length > 1 && !agreed && [h("p.t.c", {}, question), h("p.b.c", {}, t("tie_line")), h("div.wins", {}, winners.map(w => h("div.win", {}, titleOf(w),
+      askAll && !w.null && btn(t("m_consent"), () => askAll(w.id)))))],
     h("div.card", {}, h("h2", {}, t(r.complete ? quick ? "heap_line" : "bar_line" : "heaps_plain")), h("p.m", {}, t(quick ? "heap_help" : "bar_help")),
       rows.map(row => h("div.pile", {}, h("div.t" + (row.winner ? ".b" : ""), {}, titleOf(row),
         row.winner && h("div", {style: {color: "#1D6B3C", fontSize: ".7em"}}, "✓ " + t("wins"))),
         row.sum === 0 ? h("span.m", {}, t("nobody")) : quick ? h("div", {}, heap(row)) : bar(row), h("div.sum", {}, row.sum))),
       h("div.flow", {style: {marginTop: "8px"}}, r.people.map(p => h("span.row", {style: {gap: "5px"}}, avatar(p, letters[p.id]), p.name)))),
-    winners.length > 0 && h("div.card", {}, h("h2", {}, t("ask_title")), r.strong.length ? r.strong.map(s =>
+    winners.length > 0 && !agreed && h("div.card", {}, h("h2", {}, t("ask_title")), r.strong.length ? r.strong.map(s =>
       h("p.ask", {}, t(s.null ? "ask_null" : "ask_line", {name: s.name, title: titleOf(s)}))) : h("p", {}, t("ask_none")),
-      !quick && h("p.m", {}, t("ask_from", {n: r.threshold}))),
+      !quick && h("p.m", {}, t("ask_from", {n: r.threshold})),
+      askAll && winners.length === 1 && !winners[0].null && h("p", {style: {marginTop: "12px"}}, btn(t("c_ask_all"), () => askAll(winners[0].id)))),
     btn(t("all_ratings") + (z.matrix ? " ▴" : " ▾"), () => { z.matrix = !z.matrix; render(); }, "", {"aria-expanded": String(!!z.matrix)}),
     z.matrix && h("div.card", {style: {marginTop: "10px"}}, matrix(r))];
 }

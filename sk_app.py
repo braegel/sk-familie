@@ -35,8 +35,8 @@ except ImportError:
 if tk.TkVersion < 8.6:
     _tk_fehlt("Gefunden wurde nur Tk %s." % tk.TkVersion)
 
-from sk_engine import (MAX_DESCRIPTION, MAX_NAME, MAX_PEOPLE, MAX_QUESTION, MAX_TITLE, SCALES, SKError,
-                       Store, clean_text, initials)
+from sk_engine import (MAX_CONSENT, MAX_DESCRIPTION, MAX_NAME, MAX_PEOPLE, MAX_QUESTION, MAX_TITLE, SCALES,
+                       SKError, Store, clean_text, initials)
 
 # ---------------------------------------------------------------------------
 # Texte
@@ -179,6 +179,54 @@ TEXTE = {
         "err_save_failed": "Speichern ging nicht. Ist der Speicher voll? Datei: {path}",
         "err_load_failed": "Eure Daten lassen sich nicht öffnen. Prüft, ob ihr die Datei lesen "
                            "und ändern dürft: {path}",
+        # Alle fragen (Konsent)
+        "method_title": "Wie wollt ihr entscheiden?",
+        "m_stones": "Steine legen",
+        "m_stones_help": "Ihr habt mehrere Ideen. Es gewinnt die Idee, die am wenigsten stört.",
+        "m_consent": "Alle fragen",
+        "m_consent_help": "Ihr habt einen Vorschlag, zum Beispiel eine Regel. Er gilt, wenn alle damit "
+                          "leben können.",
+        "proposal_label": "Euer Vorschlag",
+        "c_status": "Schreibt einen Vorschlag auf. Danach fragt ihr alle.",
+        "c_step2": "2 Alle fragen",
+        "c_step3": "3 Ergebnis",
+        "c_asked": "{x} von {y} gefragt",
+        "c_question": "Kannst du damit leben?",
+        "c_yes": "Ja, damit kann ich leben",
+        "c_no": "Nein, weil …",
+        "c_help": "Es muss nicht dein Liebling sein. Sag Nein, wenn es für dich wirklich nicht geht.",
+        "c_reason": "Was stört dich daran?",
+        "c_ok": "Alle können damit leben!",
+        "c_not_yet": "Noch nicht alle können damit leben.",
+        "c_objection": "{name}: {reason}",
+        "c_change": "Wie könnt ihr den Vorschlag ändern, damit es für alle geht?",
+        "c_again": "Noch einmal fragen",
+        "c_change_answer": "Antwort ändern",
+        "c_to_idea": "Zurück zum Vorschlag",
+        "c_to_stones": "Zurück zum Ergebnis",
+        "c_ask_stop": "Dann werden die Antworten gelöscht. Trotzdem zurück?",
+        "c_ask_stop_yes": "Ja, zurück",
+        "c_ask_leave": "{name} ist doch nicht dabei. Die Antwort von {name} wird gelöscht.",
+        "c_before": "Das hattet ihr vorher überlegt",
+        "c_ask_all": "Können alle damit leben?",
+        "phase_consent": "Ihr fragt gerade alle: {x} von {y} gefragt.",
+        "phase_consent_no": "Jemand hat Nein gesagt. Passt den Vorschlag an.",
+        "review_label": "Wann schaut ihr noch einmal, ob es passt?",
+        "review_0": "Gar nicht",
+        "review_7": "In 1 Woche",
+        "review_28": "In 4 Wochen",
+        "review_90": "In 3 Monaten",
+        "review_due": "Passt das noch für alle?",
+        "review_ok": "Passt noch",
+        "review_new": "Neu besprechen",
+        "review_on": "Ihr schaut noch einmal: {day}. {month} {year}",
+        "err_one_proposal": "Zum Fragen braucht ihr genau einen Vorschlag. Löscht die anderen oder legt Steine.",
+        "err_reason_empty": "Bitte schreib auf, was dich stört.",
+        "err_not_asking": "Ihr fragt gerade nicht.",
+        "err_not_winner": "Fragen könnt ihr nur nach der Idee, die gewonnen hat.",
+        "err_no_objections": "Niemand hat Nein gesagt.",
+        "err_objections_open": "Noch nicht alle können damit leben.",
+        "err_consent_fixed": "Alle haben Ja gesagt. Die Zahlen bleiben jetzt so.",
     },
     "en": {
         "null": "Everything stays as it is",
@@ -317,6 +365,53 @@ TEXTE = {
         "err_save_failed": "Saving did not work. Is the disk full? File: {path}",
         "err_load_failed": "Your data cannot be opened. Check whether you may read and "
                            "change the file: {path}",
+        # Ask everyone (consent)
+        "method_title": "How do you want to decide?",
+        "m_stones": "Put down stones",
+        "m_stones_help": "You have several ideas. The idea that bothers you the least wins.",
+        "m_consent": "Ask everyone",
+        "m_consent_help": "You have one proposal, for example a rule. It counts if everyone can live with it.",
+        "proposal_label": "Your proposal",
+        "c_status": "Write down one proposal. Then you ask everyone.",
+        "c_step2": "2 Ask everyone",
+        "c_step3": "3 Result",
+        "c_asked": "{x} of {y} asked",
+        "c_question": "Can you live with this?",
+        "c_yes": "Yes, I can live with it",
+        "c_no": "No, because …",
+        "c_help": "It does not have to be your favorite. Say no if it really does not work for you.",
+        "c_reason": "What bothers you about it?",
+        "c_ok": "Everyone can live with it!",
+        "c_not_yet": "Not everyone can live with it yet.",
+        "c_objection": "{name}: {reason}",
+        "c_change": "How can you change the proposal so that it works for everyone?",
+        "c_again": "Ask again",
+        "c_change_answer": "Change an answer",
+        "c_to_idea": "Back to the proposal",
+        "c_to_stones": "Back to the result",
+        "c_ask_stop": "The answers will be deleted. Go back anyway?",
+        "c_ask_stop_yes": "Yes, go back",
+        "c_ask_leave": "{name} is not here after all. The answer from {name} will be deleted.",
+        "c_before": "What you thought of before",
+        "c_ask_all": "Can everyone live with it?",
+        "phase_consent": "You are asking everyone: {x} of {y} asked.",
+        "phase_consent_no": "Someone said no. Change the proposal.",
+        "review_label": "When will you check again if it still works?",
+        "review_0": "Not at all",
+        "review_7": "In 1 week",
+        "review_28": "In 4 weeks",
+        "review_90": "In 3 months",
+        "review_due": "Does this still work for everyone?",
+        "review_ok": "Still works",
+        "review_new": "Talk about it again",
+        "review_on": "You will check again: {day} {month} {year}",
+        "err_one_proposal": "To ask everyone you need exactly one proposal. Delete the others or put down stones.",
+        "err_reason_empty": "Please write down what bothers you.",
+        "err_not_asking": "You are not asking right now.",
+        "err_not_winner": "You can only ask about the idea that won.",
+        "err_no_objections": "Nobody said no.",
+        "err_objections_open": "Not everyone can live with it yet.",
+        "err_consent_fixed": "Everyone said yes. The numbers stay as they are now.",
     },
 }
 
@@ -814,8 +909,12 @@ class App:
 
     def open_decision(self, did):
         """Springt an die Stelle, an der die Entscheidung gerade steht."""
-        if self.store.decision(did)["phase"] == "collect":
+        phase = self.store.decision(did)["phase"]
+        if phase == "collect":
             self.show(self.v_collect, did=did)
+        elif phase == "consent":
+            complete = self.store.consent_progress(did)["complete"]
+            self.show(self.v_agreed if complete else self.v_consent, did=did)
         elif self.store.progress(did)["complete"]:
             self.show(self.v_result, did=did)
         else:
@@ -984,7 +1083,7 @@ class App:
                 kind="selected" if chosen else "second", pad=14)
         return flow
 
-    def stepper(self, active, status):
+    def stepper(self, active, status, consent=False):
         """Wegweiser und Statuszeile. `status` ist ein Text oder der Fortschritt mit `turn`."""
         row = tk.Frame(self.header, bg=BG)
         row.pack(fill="x", pady=(8, 2))
@@ -992,7 +1091,8 @@ class App:
             if step > 1:
                 Txt(row, "→", 16, True, MUTED).pack(side="left", padx=8)
             on = step == active
-            tk.Label(row, text=self.t("step%d" % step), font=font(14, True), bd=0, padx=14, pady=4,
+            key = "%sstep%d" % ("c_" if consent and step > 1 else "", step)
+            tk.Label(row, text=self.t(key), font=font(14, True), bd=0, padx=14, pady=4,
                      bg=DARK if on else BG, fg="#FFFFFF" if on else MUTED).pack(side="left")
         line = tk.Frame(self.header, bg=BG)
         line.pack(fill="x", pady=(2, 6))
@@ -1002,7 +1102,7 @@ class App:
         progress, turn = status
         people = {p["id"]: p for p in self.store.profiles()}
         letters = initials(list(people.values()))
-        Txt(line, self.t("rated", x=progress["rated"], y=progress["total"]), 14, True).pack(side="right")
+        Txt(line, self.t("c_asked" if consent else "rated", x=progress["rated"], y=progress["total"]), 14, True).pack(side="right")
         missing = [p for p in progress["open"] if p != turn]
         for key, ids in (("st_done", [p for p in progress["done"] if p != turn]),
                          ("st_turn", [turn] if turn else []), ("st_open", missing)):
@@ -1032,8 +1132,10 @@ class App:
             self.v_family()
             return
         self.heading(self.t("home_title"))
-        Btn(self.page, self.t("new_decision"), lambda: self.show(self.v_collect), kind="primary",
+        Btn(self.page, self.t("new_decision"), lambda: self.show(self.v_method), kind="primary",
             size=28, height=120).pack(fill="x", pady=(0, 24))
+        for snapshot in self.store.due_reviews():
+            self.review_card(snapshot)
         decisions = self.store.open_decisions()
         if not decisions:
             Txt(self.page, self.t("home_empty"), 14, fg=MUTED).pack(fill="x")
@@ -1042,8 +1144,36 @@ class App:
         for d in decisions:
             self.home_card(d)
 
+    def review_card(self, snapshot):
+        """Der Zeitpunkt zum Prüfen ist da: Passt die Abmachung noch?"""
+        aid = snapshot["id"]
+        card = self.card(self.page, PALE_GREEN, GREEN)
+        Txt(card, self.t("review_due"), 14, True).pack(fill="x")
+        Txt(card, snapshot["question"], 14).pack(fill="x", pady=(4, 0))
+        Txt(card, snapshot["consent"]["text"], 22, True).pack(fill="x", pady=(0, 8))
+
+        def fine():
+            if self.do(self.store.clear_review, aid):
+                self.refresh()
+        row = tk.Frame(card, bg=PALE_GREEN)
+        row.pack(fill="x")
+        Btn(row, self.t("review_ok"), fine, kind="go").pack(side="right")
+        Btn(row, self.t("review_new"), lambda: self.improve(aid)).pack(side="right", padx=12)
+
+    def v_method(self):
+        """Zuerst wählen: mehrere Ideen vergleichen oder einen Vorschlag abstimmen."""
+        self.heading(self.t("method_title"))
+        for method, kind in (("stones", "primary"), ("consent", "primary")):
+            card = self.card(self.page)
+            Btn(card, self.t("m_" + method), lambda m=method: self.show(self.v_collect, method=m), kind=kind,
+                size=26, height=92).pack(fill="x", pady=(4, 8))
+            Txt(card, self.t("m_%s_help" % method), 18).pack(fill="x")
+        Btn(self.footer, "← " + self.t("back"), lambda: self.show(self.v_home), height=54).pack(
+            side="left", pady=(8, 14))
+
     def home_card(self, d):
-        did, progress = d["id"], self.store.progress(d["id"])
+        did, asking = d["id"], d["phase"] == "consent"
+        progress = (self.store.consent_progress if asking else self.store.progress)(did)
         question = d["question"] or self.t("no_question")
         card = self.card(self.page)
         card.columnconfigure(0, weight=1)
@@ -1051,7 +1181,9 @@ class App:
         info.grid(row=0, column=0, sticky="ew")
         Txt(info, question, 22, True).pack(fill="x")
         state = (self.t("phase_collect") if d["phase"] == "collect" else
+                 self.t("phase_consent_no") if progress["complete"] and progress.get("objections") else
                  self.t("phase_result") if progress["complete"] else
+                 self.t("phase_consent", x=progress["rated"], y=progress["total"]) if asking else
                  self.t("phase_rate", x=progress["rated"], y=progress["total"]))
         if d["round"] > 1:
             state = self.t("round", n=d["round"]) + " · " + state
@@ -1067,9 +1199,11 @@ class App:
             row=0, column=2)
 
     # ---- 1 Vorschlagen ---------------------------------------------------
-    def v_collect(self, did=None):
+    def v_collect(self, did=None, method="stones"):
         d = self.store.decision(did) if did else None
-        self.stepper(1, self.t("status_collect") + " " + self.t("ideas_rule"))
+        consent = self.consent_method()
+        self.stepper(1, self.t("c_status") if consent else self.t("status_collect") + " " + self.t(
+            "ideas_rule"), consent)
         self.page.columnconfigure(0, weight=1)
         self.page.columnconfigure(1, minsize=364)
         left, right = tk.Frame(self.page, bg=BG), tk.Frame(self.page, bg=BG)
@@ -1087,10 +1221,11 @@ class App:
         question = self.var("question", d["question"] if d else "", MAX_QUESTION)
         self.question_field = Field(left, question, 22)
         self.question_field.pack(fill="x", pady=(2, 10))
-        Txt(left, self.t("ideas_label"), 14, True).pack(fill="x")
-        row = tk.Frame(left, bg=BG)
-        row.pack(fill="x", pady=(2, 8))
-        self.idea_field = Field(row, self.var("title", limit=MAX_TITLE), 22)
+        Txt(left, self.t("proposal_label" if consent else "ideas_label"), 14, True).pack(fill="x")
+        holder = tk.Frame(left, bg=BG)
+        holder.pack(fill="x", pady=(2, 0))
+        self.idea_row = row = tk.Frame(holder, bg=BG)
+        self.idea_field = Field(row, self.var("title", limit=MAX_CONSENT if consent else MAX_TITLE), 22)
         Btn(row, self.t("add"), self.add_idea, kind="primary", height=54).pack(side="right", padx=(10, 0))
         self.idea_field.pack(side="left", fill="x", expand=True)
         self.idea_box, self.option_box = tk.Frame(left, bg=BG), tk.Frame(left, bg=BG)
@@ -1098,7 +1233,7 @@ class App:
         self.option_box.pack(fill="x")
         self.people_box = self.card(right)
 
-        self.question_field.bind("<Return>", lambda e: self.save_question() and self.idea_field.focus_set())
+        self.question_field.bind("<Return>", lambda e: self.save_question() and self.focus_idea())
         self.question_field.bind("<FocusOut>", lambda e: self.save_question())
         self.idea_field.bind("<Return>", lambda e: self.add_idea())
         for field in (self.question_field, self.idea_field):
@@ -1110,7 +1245,19 @@ class App:
         self.draw_present()
         Btn(self.footer, self.t("start"), self.start_rating, kind="primary", size=22, height=68,
             width=420).pack(pady=(8, 14))
-        (self.idea_field if question.get() else self.question_field).focus_set()
+        if question.get():
+            self.focus_idea()
+        else:
+            self.question_field.focus_set()
+
+    def consent_method(self):
+        """Fragt diese Entscheidung alle nach einem Vorschlag, statt Steine zu legen?"""
+        did = self.args.get("did")
+        return (self.store.decision(did)["method"] if did else self.args.get("method")) == "consent"
+
+    def focus_idea(self):
+        """In das Ideenfeld, außer es ist weg, weil der eine Vorschlag schon dasteht."""
+        (self.idea_field if self.idea_row.winfo_manager() else self.root).focus_set()
 
     def change(self, action):
         """Führt `action(did)` aus. Die Entscheidung entsteht erst mit der ersten gültigen Eingabe."""
@@ -1118,7 +1265,12 @@ class App:
         if did:
             return self.do(action, did)
         new = []
-        if not self.do(lambda: new.append(self.store.create_with(action))):
+        method = self.args.get("method", "stones")
+
+        def first(did):
+            self.store.set_method(did, method)
+            action(did)
+        if not self.do(lambda: new.append(self.store.create_with(first))):
             return False
         self.args["did"] = new[0]
         return True
@@ -1147,7 +1299,7 @@ class App:
         z["desc"] = ""
         self.draw_ideas()
         self.draw_options()
-        self.idea_field.focus_set()
+        self.focus_idea()
         return True
 
     def draw_ideas(self):
@@ -1155,6 +1307,12 @@ class App:
             child.destroy()
         did = self.args.get("did")
         ideas = self.store.decision(did)["proposals"] if did else [{"null": True, "id": None}]
+        consent = self.consent_method()
+        if consent and len(ideas) > 1:
+            self.idea_row.pack_forget()         # ein Vorschlag genügt; ändern geht an der Karte
+            self.idea_row.master.configure(height=1)
+        else:
+            self.idea_row.pack(fill="x", pady=(0, 8))
         if len(ideas) > 6:
             Txt(self.idea_box, "→ " + self.t("ideas_many"), 14, True).pack(fill="x", pady=(0, 8))
         names = {p["id"]: p["name"] for p in self.store.profiles()}
@@ -1175,6 +1333,8 @@ class App:
             Btn(card, self.t("edit"), lambda i=idea: self.edit_idea(i), pad=12).grid(row=0, column=1, padx=8)
             Btn(card, self.t("delete"), lambda i=idea: self.delete_idea(i), kind="danger", pad=12).grid(
                 row=0, column=2)
+        if consent:
+            return
         card = self.card(self.idea_box, bg="#F7F0E0", pady=(0, 6))
         Txt(card, self.t("null"), 22).pack(fill="x")
         Txt(card, self.t("null_note"), 14, fg=MUTED).pack(fill="x")
@@ -1188,7 +1348,7 @@ class App:
 
     def idea_editor(self, card, idea):
         Txt(card, self.t("edit_title"), 14, True).pack(fill="x")
-        title = Field(card, self.var("e_title", limit=MAX_TITLE), 22)
+        title = Field(card, self.var("e_title", limit=MAX_CONSENT if self.consent_method() else MAX_TITLE), 22)
         title.pack(fill="x", pady=(2, 8))
         Txt(card, self.t("edit_desc"), 14, True).pack(fill="x")
         desc = Field(card, self.var("e_desc", limit=MAX_DESCRIPTION), 14)
@@ -1218,7 +1378,7 @@ class App:
         self.z["edit"] = None
         self.hint(None)
         self.draw_ideas()
-        self.idea_field.focus_set()
+        self.focus_idea()
 
     def save_idea(self):
         z = self.z
@@ -1231,6 +1391,7 @@ class App:
     def delete_idea(self, idea):
         if self.do(self.store.delete_proposal, self.args["did"], idea["id"]):
             self.draw_ideas()
+            self.draw_options()
 
     def draw_options(self):
         for child in self.option_box.winfo_children():
@@ -1245,6 +1406,19 @@ class App:
         if not is_open:
             return
         box = self.card(self.option_box)
+        consent = self.consent_method()
+
+        def method(value):
+            if not self.args.get("did"):
+                self.args["method"] = value
+                self.refresh()
+            elif self.change(lambda d: self.store.set_method(d, value)):
+                self.refresh()
+        Txt(box, self.t("method_title"), 14, True).pack(fill="x")
+        self.segments(box, [("stones", self.t("m_stones")), ("consent", self.t("m_consent"))],
+                      "consent" if consent else "stones", method)
+        if consent and self.idea_row.winfo_manager() == "":
+            return
         Txt(box, self.t("next_desc"), 14, True).pack(fill="x")
         Field(box, self.var("desc", limit=MAX_DESCRIPTION), 14).pack(fill="x", pady=(2, 12))
         Txt(box, self.t("next_author"), 14, True).pack(fill="x")
@@ -1253,6 +1427,8 @@ class App:
             self.z["author"] = pid
             self.draw_options()
         self.author_choice(box, self.z.get("author"), author)
+        if consent:
+            return
         did, settings = self.args.get("did"), self.store.settings()
         d = self.store.decision(did) if did else {
             "scale": settings["default_scale"], "visibility": settings["default_visibility"]}
@@ -1310,9 +1486,9 @@ class App:
         except SKError as error:
             self.hint(self.error_text(error), bad=True)
             if error.code == "no_own_proposal":
-                self.idea_field.focus_set()
+                self.focus_idea()
             return
-        self.show(self.v_hub, did=did)
+        self.open_decision(did)
 
     # ---- 2 Bewerten ------------------------------------------------------
     def v_hub(self, did, who=None):
@@ -1482,7 +1658,9 @@ class App:
     def v_people(self, did):
         """Anwesenheit während der Bewertung ändern."""
         d = self.store.decision(did)
-        self.stepper(2, (self.store.progress(did), None))
+        asking = d["phase"] == "consent"
+        given = d["consent"]["answers"] if asking else d["ratings"]
+        self.stepper(2, ((self.store.consent_progress if asking else self.store.progress)(did), None), asking)
         self.heading(self.t("who_is_here"), pady=(8, 4))
         Txt(self.page, self.t("people_help"), 14, fg=MUTED).pack(fill="x", pady=(0, 12))
         people = self.store.profiles()
@@ -1492,15 +1670,167 @@ class App:
                 self.refresh()
 
         def toggle(pid):
-            if pid in d["ratings"] and len(d["present"]) > 1:
+            if pid in given and len(d["present"]) > 1:
                 name = [p["name"] for p in people if p["id"] == pid][0]
-                self.ask(self.t("ask_leave", name=name), self.t("ask_leave_yes"),
+                self.ask(self.t("c_ask_leave" if asking else "ask_leave", name=name), self.t("ask_leave_yes"),
                          lambda: change(pid, True))
             else:
                 change(pid)
         self.person_buttons(self.page, people, d["present"], toggle, width=240)
         Btn(self.footer, self.t("continue"), lambda: self.open_decision(did), kind="primary", size=22,
             height=68, width=420).pack(pady=(8, 14))
+
+    # ---- 2 Alle fragen (Konsent) -----------------------------------------
+    def v_consent(self, did, who=None):
+        """Reihum: Kannst du damit leben? Antworten anderer sind hier nie zu sehen."""
+        d, progress = self.store.decision(did), self.store.consent_progress(did)
+        people = {p["id"]: p for p in self.store.profiles()}
+        letters = initials(list(people.values()))
+        who = who or progress["next"]
+        self.stepper(2, (progress, who), True)
+
+        def middle(text, size, bold=False, fg=INK, **pack):
+            Txt(self.page, text, size, bold, fg=fg, justify="center", anchor="center").pack(fill="x", **pack)
+        if who:
+            name = people[who]["name"]
+            Avatar(self.page, people[who], letters[who], 72).pack()
+            middle(self.t("turn_done" if who in progress["done"] else "turn", name=name), 22, True, pady=(4, 8))
+            self.proposal_text(d, middle)
+            middle(self.t("c_question"), 22, fg=MUTED, pady=(6, 8))
+
+            def answer(ok):
+                if self.do(self.store.answer, did, who, ok, "" if ok else self.z.get("reason", "")):
+                    self.open_decision(did)
+                    return True
+            row = tk.Frame(self.page, bg=BG)
+            row.pack(fill="x", pady=(0, 8))
+            if self.z.get("no"):
+                Txt(row, self.t("c_reason"), 14, True).pack(fill="x")
+                field = Field(row, self.var("reason", limit=MAX_DESCRIPTION), 22)
+                field.pack(fill="x", pady=(2, 10))
+                for enter in ("<Return>", "<KP_Enter>"):
+                    field.bind(enter, lambda e: answer(False))
+
+                def cancel():
+                    self.z.update(no=False, reason="")
+                    self.refresh()
+                Btn(row, self.t("save"), lambda: answer(False), kind="primary", height=60).pack(side="right")
+                Btn(row, self.t("cancel"), cancel, height=60).pack(side="right", padx=12)
+                field.focus_set()
+                self.dirty = lambda: bool(clean_text(self.z.get("reason")))
+            else:
+                def no():
+                    self.z["no"] = True
+                    self.refresh()
+                for column, (key, kind, action) in enumerate((("c_yes", "go", lambda: answer(True)),
+                                                              ("c_no", "danger", no))):
+                    row.columnconfigure(column, weight=1, uniform="c")
+                    Btn(row, self.t(key), action, kind=kind, size=22, height=100).grid(
+                        row=0, column=column, sticky="nsew", padx=6)
+                middle(self.t("c_help"), 14, fg=MUTED, pady=(0, 12))
+        else:
+            middle(self.t("all_done"), 28, True)
+            Btn(self.page, self.t("to_result"), lambda: self.show(self.v_agreed, did=did), kind="primary",
+                size=26, height=92, width=520).pack(pady=(14, 20))
+        Txt(self.page, self.t("someone_else" if who else "change_who"), 14, True).pack(fill="x", pady=(0, 6))
+        flow = Flow(self.page)
+        flow.pack(fill="x", pady=(0, 16))
+        for pid in d["present"]:
+            if pid != who:
+                done = pid in progress["done"]
+                PersonBtn(flow, people[pid], letters[pid], self.t("is_done" if done else "is_open"),
+                          lambda p=pid: self.go(self.v_consent, did=did, who=p), mark="✓" if done else "",
+                          width=232)
+        if d["method"] == "consent":
+            Btn(self.footer, self.t("who_is_here"), lambda: self.go(self.v_people, did=did)).pack(
+                side="left", padx=(0, 12), pady=(8, 14))
+        self.stop_button(did, d)
+
+    def proposal_text(self, d, middle):
+        """Frage und Vorschlag; die Erläuterung nur, solange der Vorschlag unverändert ist."""
+        consent = d["consent"]
+        middle(d["question"], 16, fg=MUTED)
+        middle(consent["text"], 28, True, pady=(2, 2))
+        idea = [v for v in d["proposals"] if v["id"] == consent["proposal"]][0]
+        if idea["description"] and idea["title"] == consent["text"]:
+            middle(idea["description"], 16, fg=MUTED)
+
+    def stop_button(self, did, d):
+        def stop():
+            if self.do(self.store.stop_consent, did):
+                self.open_decision(did)
+        Btn(self.footer, "← " + self.t("c_to_idea" if d["method"] == "consent" else "c_to_stones"),
+            lambda: self.ask(self.t("c_ask_stop"), self.t("c_ask_stop_yes"), stop)
+            if d["consent"]["answers"] else stop()).pack(side="left", pady=(8, 14))
+
+    def v_agreed(self, did):
+        """Alle sind gefragt: Entweder gilt der Vorschlag, oder ihr ändert ihn und fragt noch einmal."""
+        d, progress = self.store.decision(did), self.store.consent_progress(did)
+        consent = d["consent"]
+        self.stepper(3, (progress, None), True)
+        if progress["objections"]:
+            names = {p["id"]: p["name"] for p in self.store.profiles()}
+            self.heading(self.t("c_not_yet"), pady=(4, 8))
+            box = self.card(self.page)
+            Txt(box, consent["text"], 22, True).pack(fill="x", pady=(0, 6))
+            self.objections(box, [{"name": names[p], "reason": consent["answers"][p]["reason"]}
+                                  for p in progress["objections"]])
+            box = self.card(self.page)
+            Txt(box, self.t("c_change"), 18, True).pack(fill="x", pady=(0, 6))
+            field = Field(box, self.var("text", consent["text"], limit=MAX_CONSENT), 22)
+            field.pack(fill="x", pady=(0, 4))
+            self.dirty = lambda: clean_text(self.z["text"]) != consent["text"]
+
+            def again():
+                if self.do(self.store.revise, did, self.z["text"]):
+                    self.open_decision(did)
+            for enter in ("<Return>", "<KP_Enter>"):
+                field.bind(enter, lambda e: again())
+            field.focus_set()
+            field.icursor("end")
+            Btn(self.footer, self.t("c_again"), again, kind="primary", size=20, height=64, pad=36).pack(
+                side="right", pady=(8, 14))
+        else:
+            self.agreed_card(d["question"], consent["text"])
+            box = self.card(self.page)
+            Txt(box, self.t("review_label"), 16, True).pack(fill="x")
+
+            def choose(days):
+                self.z["days"] = days
+                self.refresh()
+            self.segments(box, [(n, self.t("review_%d" % n)) for n in (0, 7, 28, 90)],
+                          self.z.setdefault("days", 0), choose)
+
+            def accept():
+                if self.do(self.store.close, did, review_days=self.z["days"]):
+                    self.show(self.v_archived, aid=did)
+                    self.hint(self.t("saved_archive"))
+            Btn(self.footer, self.t("accept"), accept, kind="go", size=20, height=64, pad=36).pack(
+                side="right", pady=(8, 14))
+        self.consent_log(consent)
+        Btn(self.footer, self.t("c_change_answer"), lambda: self.go(self.v_consent, did=did)).pack(
+            side="left", padx=(0, 12), pady=(8, 14))
+        self.stop_button(did, d)
+
+    def objections(self, box, entries):
+        for entry in entries:
+            line = tk.Frame(box, bg=CARD)
+            line.pack(fill="x", pady=4)
+            tk.Frame(line, bg=RED, width=5).pack(side="left", fill="y")
+            Txt(line, self.t("c_objection", **entry), 18).pack(side="left", fill="x", expand=True, padx=(12, 0))
+
+    def agreed_card(self, question, text):
+        box = self.card(self.page, PALE_GREEN, GREEN)
+        for part, size, bold in ((question, 22, False), (text, 32, True), (self.t("c_ok"), 18, False)):
+            Txt(box, part, size, bold, justify="center", anchor="center").pack(fill="x", pady=2)
+
+    def consent_log(self, consent):
+        if consent["log"]:
+            box = self.card(self.page)
+            Txt(box, self.t("c_before"), 18, True).pack(fill="x", pady=(0, 4))
+            for entry in consent["log"]:
+                Txt(box, entry["text"], 16).pack(fill="x", pady=(6, 0))
+                self.objections(box, entry["objections"])
 
     # ---- Tabellen --------------------------------------------------------
     def v_table(self, did):
@@ -1625,7 +1955,11 @@ class App:
     def v_result(self, did):
         d = self.store.decision(did)
         self.stepper(3, (self.store.progress(did), None))
-        self.result_body(d["question"], self.store.evaluate(did))
+
+        def ask_all(vid):
+            if self.do(self.store.start_consent, did, vid):
+                self.open_decision(did)
+        self.result_body(d["question"], self.store.evaluate(did), ask_all)
 
         def accept():
             if self.do(self.store.close, did):
@@ -1643,13 +1977,17 @@ class App:
         if self.do(lambda: new.append(self.store.new_round(did))):
             self.show(self.v_collect, did=new[0])
 
-    def result_body(self, question, result):
-        """Gewinner, Haufen, Nachfragen, Tabelle: das Wichtigste zuerst."""
+    def result_body(self, question, result, ask_all=None, agreed=False):
+        """Gewinner, Haufen, Nachfragen, Tabelle: das Wichtigste zuerst.
+
+        `ask_all(vid)` bietet an, zu einem Gewinner noch alle zu fragen. Haben schon alle Ja
+        gesagt (`agreed`), steht das Ergebnis darüber, hier folgen nur noch die Steine.
+        """
         winners = [row for row in result["rows"] if row["winner"]]
-        if winners:
-            self.winner_cards(question, winners)
+        if winners and not agreed:
+            self.winner_cards(question, winners, ask_all)
         self.heap_card(result)
-        if winners:
+        if winners and not agreed:
             box = self.card(self.page)
             Txt(box, self.t("ask_title"), 20, True).pack(fill="x", pady=(0, 4))
             for item in result["strong"]:
@@ -1663,6 +2001,8 @@ class App:
                 Txt(box, self.t("ask_none"), 16).pack(fill="x")
             if result["scale"] == "exact":
                 Txt(box, self.t("ask_from", n=result["threshold"]), 14, fg=MUTED).pack(fill="x", pady=(6, 0))
+            if ask_all and len(winners) == 1 and not winners[0]["null"]:
+                Btn(box, self.t("c_ask_all"), lambda: ask_all(winners[0]["id"])).pack(anchor="w", pady=(12, 0))
         self.matrix_box = tk.Frame(self.page, bg=BG)
         self.matrix_box.pack(fill="x")
         self.draw_matrix(result)
@@ -1680,7 +2020,7 @@ class App:
         if is_open:
             self.matrix(self.card(self.matrix_box), result)
 
-    def winner_cards(self, question, winners):
+    def winner_cards(self, question, winners, ask_all=None):
         if len(winners) == 1:
             row = winners[0]
             box = self.card(self.page, PALE_GREEN, GREEN)
@@ -1702,6 +2042,8 @@ class App:
             box.grid(row=i // columns, column=i % columns, sticky="nsew", padx=5, pady=5)
             Txt(box, self.title_of(row), 28, True, justify="center", anchor="center").pack(
                 fill="both", expand=True, padx=12, pady=18)
+            if ask_all and not row["null"]:
+                Btn(box, self.t("m_consent"), lambda v=row["id"]: ask_all(v)).pack(pady=(0, 14))
 
     def heap_card(self, result):
         quick, final = result["scale"] == "quick", result["complete"]
@@ -1811,6 +2153,8 @@ class App:
             Txt(info, snapshot["question"], 22, True).pack(fill="x")
             if snapshot["status"] == "continued":
                 line = self.t("continued")
+            elif snapshot["consent"]:
+                line = self.t("result_was", titles=snapshot["consent"]["text"])
             else:
                 rows = self.store.evaluate_archived(snapshot["id"])["rows"]
                 line = self.t("result_was", titles=" / ".join(
@@ -1834,7 +2178,8 @@ class App:
 
     def v_archived(self, aid, origin=None, page=0):
         """Abgelegte Entscheidung. `origin` ist die offene Runde, aus der man kommt."""
-        snapshot, result = self.store.archived(aid), self.store.evaluate_archived(aid)
+        snapshot = self.store.archived(aid)
+        consent = snapshot["consent"]
         done = snapshot["status"] == "done"
         when = self.date(snapshot["closed"])
         if snapshot["round"] > 1:
@@ -1848,7 +2193,15 @@ class App:
         if not done:
             Txt(self.page, snapshot["question"], 22, True).pack(fill="x")
             Txt(self.page, self.t("continued_note"), 16).pack(fill="x", pady=(4, 12))
-        self.result_body(snapshot["question"], result)
+        if consent:
+            self.agreed_card(snapshot["question"], consent["text"])
+            if snapshot["review"]:
+                year, month, day = snapshot["review"].split("-")
+                Txt(self.page, self.t("review_on", day=int(day), year=year, month=self.t(
+                    "months").split()[int(month) - 1]), 16, True).pack(fill="x", pady=(0, 12))
+            self.consent_log(consent)
+        if snapshot["method"] == "stones":
+            self.result_body(snapshot["question"], self.store.evaluate_archived(aid), agreed=bool(consent))
         if snapshot["log"]:
             box = self.card(self.page)
             Txt(box, self.t("log_title"), 18, True).pack(fill="x", pady=(0, 4))
@@ -1859,10 +2212,11 @@ class App:
         Btn(self.footer, "← " + self.t("back"), lambda: self.open_decision(origin) if origin
             else self.show(self.v_archive, page=page), height=56).pack(side="left", pady=(8, 14))
         if done:
-            Btn(self.footer, self.t("improve"), lambda: self.improve(aid), height=56).pack(
-                side="right", pady=(8, 14))
-            Btn(self.footer, self.t("correct"), lambda: self.show(self.v_correct, aid=aid),
-                height=56).pack(side="right", padx=12, pady=(8, 14))
+            Btn(self.footer, self.t("review_new" if consent else "improve"), lambda: self.improve(aid),
+                height=56).pack(side="right", pady=(8, 14))
+            if not consent:
+                Btn(self.footer, self.t("correct"), lambda: self.show(self.v_correct, aid=aid),
+                    height=56).pack(side="right", padx=12, pady=(8, 14))
 
     # ---- Familie ---------------------------------------------------------
     def v_family(self):
