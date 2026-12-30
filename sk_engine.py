@@ -52,3 +52,127 @@ Store(path=None, reserved_titles=())
     archived(id) / evaluate_archived(id)
     correct(id, {person: {vorschlag: wert}})     -> Anzahl echter Änderungen
 """
+import copy
+import functools
+import os
+import re
+import unicodedata
+import uuid
+
+MIN_PEOPLE, MAX_PEOPLE = 2, 10
+MAX_NAME = 20
+
+
+class SKError(Exception):
+    """Fachlicher Fehler mit Code; `details` enthält Angaben für die Meldung."""
+
+    def __init__(self, code, **details):
+        super().__init__(code)
+        self.code = code
+        self.details = details
+
+
+def _clean(text):
+    """Entfernt Steuerzeichen und überflüssige Leerräume.
+
+    Unsichtbare Formatzeichen bleiben erhalten (Emojis brauchen sie), ein Text
+    nur aus solchen Zeichen gilt aber als leer.
+    """
+    text = str(text or "").encode("utf-8", "ignore").decode("utf-8")
+    text = "".join(" " if unicodedata.category(c) == "Cc" else c for c in text)
+    text = " ".join(text.split())
+    if all(unicodedata.category(c) in ("Cf", "Zs", "Mn") for c in text):
+        return ""
+    return text
+
+
+def _key(text):
+    """Vergleichsform: ohne Unterschied zwischen groß/klein und Leerräumen."""
+    return unicodedata.normalize("NFKC", _clean(text)).casefold()
+
+
+def _new_id():
+    return uuid.uuid4().hex[:12]
+
+
+def _change(method):
+    """Macht eine Methode zur Transaktion: ganz oder gar nicht, danach speichern."""
+
+    @functools.wraps(method)
+    def wrapper(self, *args, **kwargs):
+        before = copy.deepcopy(self._data)
+        try:
+            result = method(self, *args, **kwargs)
+            if self._data != before:
+                self._save()
+            return result
+        except BaseException:
+            self._data = before
+            raise
+
+    return wrapper
+
+
+def _empty_data():
+    return {"profiles": []}
+
+
+class Store:
+    """Alle Daten einer Familie."""
+
+    def __init__(self, path=None, reserved_titles=()):
+        self.path = path
+        self._reserved = {_key(t) for t in reserved_titles}
+        self.recovered = None
+        self._data = _empty_data()
+
+    def _save(self):
+        pass
+
+    # ---- Profile ---------------------------------------------------------
+    def profiles(self):
+        return copy.deepcopy(self._data["profiles"])
+
+    def _profile(self, pid):
+        for profile in self._data["profiles"]:
+            if profile["id"] == pid:
+                return profile
+        raise SKError("profile_unknown")
+
+    def _check_name(self, name, own_id=None):
+        name = _clean(name)
+        if not name:
+            raise SKError("profile_name_empty")
+        if len(name) > MAX_NAME:
+            raise SKError("profile_name_too_long", max=MAX_NAME)
+        if any(_key(p["name"]) == _key(name) and p["id"] != own_id
+               for p in self._data["profiles"]):
+            raise SKError("profile_name_taken", name=name)
+        return name
+
+    @staticmethod
+    def _check_color(color):
+        if not isinstance(color, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", color):
+            raise SKError("profile_color_invalid")
+        return color.upper()
+
+    @_change
+    def add_profile(self, name, color):
+        name, color = self._check_name(name), self._check_color(color)
+        if len(self._data["profiles"]) >= MAX_PEOPLE:
+            raise SKError("too_many_profiles", max=MAX_PEOPLE)
+        pid = _new_id()
+        self._data["profiles"].append({"id": pid, "name": name, "color": color})
+        return pid
+
+    @_change
+    def update_profile(self, pid, name=None, color=None):
+        profile = self._profile(pid)
+        if name is not None:
+            profile["name"] = self._check_name(name, pid)
+        if color is not None:
+            profile["color"] = self._check_color(color)
+
+    @_change
+    def delete_profile(self, pid):
+        self._data["profiles"].remove(self._profile(pid))
