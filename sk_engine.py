@@ -63,6 +63,9 @@ import unicodedata
 import uuid
 
 SCHEMA_VERSION = 1
+SCALES = {"quick": 2, "exact": 10}      # Skala -> höchster Wert
+VISIBILITIES = ("hidden", "live")
+LANGUAGES = ("de", "en")
 MIN_PEOPLE, MAX_PEOPLE = 2, 10
 MAX_NAME = 20
 
@@ -128,7 +131,23 @@ def _now():
 
 
 def _empty_data():
-    return {"schema_version": SCHEMA_VERSION, "profiles": []}
+    return {"schema_version": SCHEMA_VERSION,
+            "settings": {"language": "de", "default_scale": "quick", "threshold": 8,
+                         "default_visibility": "hidden"},
+            "profiles": []}
+
+
+def _is_int(value, low, high):
+    """Echte Ganzzahl im Bereich; True und False zählen nicht."""
+    return type(value) is int and low <= value <= high
+
+
+def _setting_ok(key, value):
+    if key == "threshold":
+        return _is_int(value, 1, 10)
+    allowed = {"language": LANGUAGES, "default_scale": tuple(SCALES),
+               "default_visibility": VISIBILITIES}
+    return value in allowed.get(key, ())
 
 
 def _require(condition):
@@ -147,6 +166,9 @@ def _check_people(people):
 def _check_data(data):
     """Prüft den Aufbau der geladenen Datei; wirft bei jeder Abweichung."""
     _require(isinstance(data, dict) and data["schema_version"] == SCHEMA_VERSION)
+    settings = data["settings"]
+    _require(set(settings) == set(_empty_data()["settings"])
+             and all(_setting_ok(k, v) for k, v in settings.items()))
     _check_people(data["profiles"])
 
 
@@ -206,6 +228,17 @@ class Store:
             if temp and os.path.exists(temp):
                 os.unlink(temp)
             raise SKError("save_failed", path=self.path) from exc
+
+    # ---- Einstellungen ---------------------------------------------------
+    def settings(self):
+        return dict(self._data["settings"])
+
+    @_change
+    def update_settings(self, **values):
+        for key, value in values.items():
+            if not _setting_ok(key, value):
+                raise SKError("setting_invalid", key=key)
+            self._data["settings"][key] = value
 
     # ---- Profile ---------------------------------------------------------
     def profiles(self):

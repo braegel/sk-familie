@@ -127,3 +127,25 @@ class SpeicherTests(Basis):
 
     def test_neue_datei_ist_kein_defekt(self):
         self.assertIsNone(self.oeffnen().recovered)
+
+
+class EinstellungsTests(Basis):
+    def test_standardwerte(self):
+        self.assertEqual(self.store.settings(), {
+            "language": "de", "default_scale": "quick", "threshold": 8,
+            "default_visibility": "hidden"})
+
+    def test_aendern_und_behalten(self):
+        self.store.update_settings(language="en", threshold=5, default_scale="exact",
+                                   default_visibility="live")
+        self.assertEqual(self.oeffnen().settings()["threshold"], 5)
+        self.assertEqual(self.oeffnen().settings()["language"], "en")
+
+    def test_ungueltige_werte(self):
+        for schlecht in ({"language": "fr"}, {"threshold": 0}, {"threshold": 11},
+                         {"threshold": True}, {"threshold": "8"}, {"default_scale": "x"},
+                         {"default_visibility": None}, {"quatsch": 1}):
+            with self.subTest(schlecht):
+                self.fehler("setting_invalid", self.store.update_settings, **schlecht)
+        self.fehler("setting_invalid", self.store.update_settings, language="en", threshold=99)
+        self.assertEqual(self.store.settings()["language"], "de", "ganz oder gar nicht")
