@@ -724,3 +724,96 @@ class PrueferTests(Bedienung):
         self.klick("Speichern")
         self.assertNotEqual(felder[1].cget("bg"), felder[0].cget("bg"))
         self.assertIs(self.fokus(), felder[1])
+
+
+class RobustheitTests(Bedienung):
+    """Mängel aus der Robustheitsprüfung."""
+
+    def titel(self, nr=0):
+        return [v["title"] for v in self.app.store.open_decisions()[nr]["proposals"]]
+
+    def test_gekuerzter_text_wird_auch_gespeichert(self):
+        self.klick("Neue Entscheidung")
+        self.fokus().insert(0, "f" * 500)
+        self.taste("Return")
+        self.fokus().insert(0, "i" * 200)
+        self.taste("Return")
+        self.assertEqual(self.app.store.open_decisions()[0]["question"], "f" * 140)
+        self.assertEqual(self.titel(), ["i" * 80, ""])
+
+    def test_abgelehnte_idee_legt_keine_entscheidung_an(self):
+        self.klick("Neue Entscheidung")
+        self.klick("Hinzufügen")
+        self.fokus().insert(0, TEXTE["de"]["null"])
+        self.klick("Hinzufügen")
+        self.assertIn("steht schon da", self.text())
+        self.assertEqual(self.app.store.open_decisions(), [])
+        self.fokus().delete(0, "end")
+        self.app.question_field.insert(0, "\u200b")
+        self.klick("Entscheidungen")
+        self.assertEqual(self.app.store.open_decisions(), [])
+
+    def test_halbe_idee_bleibt_beim_wechsel_erhalten(self):
+        self.klick("Neue Entscheidung")
+        self.tippen(FRAGE)
+        self.tippen("Halbe Idee", enter=False)
+        self.klick("Archiv")
+        self.assertEqual(self.titel(), ["Halbe Idee", ""])
+
+    def test_bearbeiten_bleibt_beim_wechsel_zur_naechsten_idee(self):
+        self.klick("Neue Entscheidung")
+        self.tippen(FRAGE)
+        for idee in ("Kino", "Wandern"):
+            self.tippen(idee)
+        self.klick("Ändern", 0)
+        self.tippen("tag", enter=False)
+        self.klick("Ändern", 0)
+        self.assertEqual(self.titel(), ["Kino", "Wanderntag", ""])
+
+    def test_speicherfehler_beim_verlassen_wird_gemeldet(self):
+        self.klick("Neue Entscheidung")
+        self.tippen(FRAGE, enter=False)
+        with mock.patch("sk_engine.os.replace", side_effect=OSError(28, "voll")):
+            self.klick("Archiv")
+            self.assertIn("Speichern ging nicht.", self.text())
+            self.klick("Abbrechen")
+            self.assertEqual(self.app.question_field.get(), FRAGE)
+            self.app.quit()
+            self.auffrischen()
+            self.assertIn("Speichern ging nicht.", self.text())
+            self.klick("Abbrechen")
+        self.klick("Archiv")
+        self.assertEqual(self.app.store.open_decisions()[0]["question"], FRAGE)
+
+    def test_archiv_blaettert(self):
+        store = self.app.store
+        leute = [p["id"] for p in store.profiles()]
+        for i in range(45):
+            d = store.create_decision("Frage %d" % i)
+            store.add_proposal(d, "Kino")
+            store.start_rating(d)
+            store.rate_many(d, {p: {v["id"]: 1 for v in store.decision(d)["proposals"]} for p in leute})
+            store.close(d)
+        self.klick("Archiv")
+        self.assertIn("Frage 44", self.text())
+        self.klick("Ältere zeigen")
+        self.klick("Ältere zeigen")
+        self.assertIn("Frage 0", self.text())
+        self.assertNotIn("Ältere zeigen", self.text())
+        self.klick("Ansehen")
+        self.klick("← Zurück")
+        self.assertIn("Frage 0", self.text())
+        self.klick("Neuere zeigen")
+        self.assertIn("Frage 24", self.text())
+
+    def test_lange_gehaltene_taste(self):
+        self.entscheidung()
+        self.klick("Ich bin Anna")
+        for _ in range(3):
+            self.fokus().event_generate("<KeyPress-1>")
+            self.auffrischen()
+            time.sleep(1)
+        self.assertEqual(self.app.store.progress(self.app.args["did"])["rated"], 1)
+
+    def test_jeder_fehlercode_laesst_sich_anzeigen(self):
+        self.app.error_text(sk_app.SKError("setting_invalid", key="x"))

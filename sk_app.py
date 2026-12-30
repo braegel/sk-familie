@@ -36,7 +36,7 @@ if tk.TkVersion < 8.6:
     _tk_fehlt("Gefunden wurde nur Tk %s." % tk.TkVersion)
 
 from sk_engine import (MAX_DESCRIPTION, MAX_NAME, MAX_PEOPLE, MAX_QUESTION, MAX_TITLE, SCALES, SKError,
-                       Store, initials)
+                       Store, clean_text, initials)
 
 # ---------------------------------------------------------------------------
 # Texte
@@ -121,10 +121,10 @@ TEXTE = {
         "saved": "Gespeichert.",
         "table_title": "Alle Zahlen eingeben",
         "table_help": "Zahlen von 0 bis {max}. Leere Felder ändern nichts.",
-        "ask_unsaved": "Deine neuen Zahlen sind noch nicht gespeichert. Trotzdem weg hier?",
+        "ask_unsaved": "Deine Eingabe ist noch nicht gespeichert. Trotzdem weg hier?",
         "ask_unsaved_yes": "Ja, verwerfen",
         "archive_title": "Das habt ihr entschieden", "archive_empty": "Hier ist noch nichts.",
-        "show": "Ansehen", "more_entries": "Ältere zeigen", "result_was": "Ergebnis: {titles}",
+        "show": "Ansehen", "more_entries": "Ältere zeigen", "newer_entries": "Neuere zeigen", "result_was": "Ergebnis: {titles}",
         "continued": "Weitergeführt in einer neuen Runde",
         "continued_note": "Diese Runde habt ihr weitergeführt. Darum gibt es hier keinen Gewinner.",
         "correct": "Korrigieren", "correct_title": "Zahlen korrigieren",
@@ -178,7 +178,7 @@ TEXTE = {
         "err_round_continued": "Diese Runde habt ihr weitergeführt. Ihr könnt sie nur ansehen.",
         "err_save_failed": "Speichern ging nicht. Ist der Speicher voll? Datei: {path}",
         "err_load_failed": "Eure Daten lassen sich nicht öffnen. Prüft, ob ihr die Datei lesen "
-                           "dürft: {path}",
+                           "und ändern dürft: {path}",
     },
     "en": {
         "null": "Everything stays as it is",
@@ -259,10 +259,10 @@ TEXTE = {
         "saved": "Saved.",
         "table_title": "Enter all numbers",
         "table_help": "Numbers from 0 to {max}. Empty boxes change nothing.",
-        "ask_unsaved": "Your new numbers are not saved yet. Leave anyway?",
+        "ask_unsaved": "What you entered is not saved yet. Leave anyway?",
         "ask_unsaved_yes": "Yes, discard",
         "archive_title": "What you decided", "archive_empty": "Nothing here yet.",
-        "show": "Open", "more_entries": "Show older ones", "result_was": "Result: {titles}",
+        "show": "Open", "more_entries": "Show older ones", "newer_entries": "Show newer ones", "result_was": "Result: {titles}",
         "continued": "Continued in a new round",
         "continued_note": "You continued this round. That is why there is no winner here.",
         "correct": "Correct", "correct_title": "Correct the numbers",
@@ -315,8 +315,8 @@ TEXTE = {
         "err_not_complete": "Not everyone is done yet.",
         "err_round_continued": "You continued this round. You can only look at it.",
         "err_save_failed": "Saving did not work. Is the disk full? File: {path}",
-        "err_load_failed": "Your data cannot be opened. Check whether you may read the "
-                           "file: {path}",
+        "err_load_failed": "Your data cannot be opened. Check whether you may read and "
+                           "change the file: {path}",
     },
 }
 
@@ -746,7 +746,7 @@ class App:
             self.hint(self.t("recovered", path=self.store.recovered), bad=True)
 
     # ---- Texte -----------------------------------------------------------
-    def t(self, key, **values):
+    def t(self, key, /, **values):
         text = TEXTE[self.lang][key]
         return text.format(**values) if values else text
 
@@ -765,15 +765,11 @@ class App:
 
     # ---- Ansichten wechseln ----------------------------------------------
     def show(self, view, **args):
-        if self.leave:
-            self.leave()
         self.view, self.args, self.z = view, args, {}
         self.render()
 
     def refresh(self):
         """Zeichnet dieselbe Ansicht neu und behält Rollposition und Eingaben."""
-        if self.leave:
-            self.leave()
         top = self.scroll.canvas.yview()[0] if self.scroll else 0
         self.render()
         if self.scroll and top:
@@ -799,21 +795,20 @@ class App:
         self.view(**self.args)
 
     def go(self, view, **args):
-        """Wechsel über die Leiste oder „Zurück“; fragt bei ungespeicherten Zahlen nach."""
-        self.unless_dirty(lambda: self.show(view, **args))
+        """Wechsel über die Leiste oder „Zurück“; sichert vorher oder fragt nach."""
+        self.leaving(lambda: self.show(view, **args))
 
-    def unless_dirty(self, action):
-        if self.dirty and self.dirty():
-            self.ask(self.t("ask_unsaved"), self.t("ask_unsaved_yes"), action)
+    def leaving(self, action):
+        """Führt `action` aus, sobald nichts Ungesichertes mehr verloren gehen kann."""
+        self.last_error = ""
+        if self.leave and not self.leave() or self.dirty and self.dirty():
+            self.ask((self.last_error + " " + self.t("ask_unsaved")).strip(),
+                     self.t("ask_unsaved_yes"), action)
         else:
             action()
 
     def quit(self):
-        def really():
-            if self.leave:
-                self.leave()
-            self.root.destroy()
-        self.unless_dirty(really)
+        self.leaving(self.root.destroy)
 
     def open_decision(self, did):
         """Springt an die Stelle, an der die Entscheidung gerade steht."""
@@ -872,7 +867,8 @@ class App:
             action(*args, **kwargs)
             return True
         except SKError as error:
-            self.hint(self.error_text(error), bad=True)
+            self.last_error = self.error_text(error)
+            self.hint(self.last_error, bad=True)
             return False
 
     def on_exception(self, kind, error, trace):
@@ -917,7 +913,7 @@ class App:
         name = event.keysym
         # Eine gehaltene Taste zählt nur einmal. Unter X11 meldet die Wiederholung
         # jedes Mal ein Loslassen, dem sofort das nächste Drücken folgt.
-        held = now - self.key_down.get(name, -9) < 0.7
+        held = now - self.key_down.get(name, -9) < 2
         if self.x11 and now - self.key_up.get(name, -9) < 0.02:
             held = True
         self.key_down[name] = now
@@ -968,9 +964,10 @@ class App:
         def changed(*_):
             text = var.get()
             if limit and len(text) > limit:
-                var.set(text[:limit])
+                # Während der Verfolgung ruft Tk uns nicht noch einmal auf, also hier merken
+                text = text[:limit]
+                var.set(text)
                 self.hint(self.t("too_long", max=limit), bad=True)
-                return
             state[key] = text
         var.trace_add("write", changed)
         return var
@@ -1081,7 +1078,7 @@ class App:
             row = tk.Frame(left, bg=BG)
             row.pack(fill="x", pady=(0, 6))
             Txt(row, self.t("round", n=d["round"]), 14, True).pack(side="left", padx=(0, 12))
-            Btn(row, self.t("see_previous"), lambda: self.show(
+            Btn(row, self.t("see_previous"), lambda: self.go(
                 self.v_archived, aid=d["previous"], origin=did)).pack(side="left")
 
         Txt(left, self.t("question_label"), 14, True).pack(fill="x")
@@ -1104,7 +1101,7 @@ class App:
         self.idea_field.bind("<Return>", lambda e: self.add_idea())
         for field in (self.question_field, self.idea_field):
             field.bind("<KP_Enter>", lambda e, f=field: f.event_generate("<Return>"))
-        self.leave = self.save_question
+        self.leave = self.save_all
         self.draw_ideas()
         self.draw_options()
         self.draw_present()
@@ -1112,26 +1109,36 @@ class App:
             width=420).pack(pady=(8, 14))
         (self.idea_field if question.get() else self.question_field).focus_set()
 
-    def current(self):
-        """Die Entscheidung dieser Ansicht; entsteht erst mit der ersten echten Eingabe."""
+    def change(self, action):
+        """Führt `action(did)` aus. Die Entscheidung entsteht erst mit der ersten gültigen Eingabe."""
         did = self.args.get("did")
-        if not did:
-            did = self.args["did"] = self.store.create_decision()
-        return did
+        if did:
+            return self.do(action, did)
+        new = []
+        if not self.do(lambda: new.append(self.store.create_decision())):
+            return False
+        if not self.do(action, new[0]):
+            self.store.delete_decision(new[0])
+            return False
+        self.args["did"] = new[0]
+        return True
 
     def save_question(self):
-        text = self.z["question"].strip()
+        text = clean_text(self.z["question"])
         did = self.args.get("did")
         if not did and not text or did and self.store.decision(did)["question"] == text:
             return True
-        return self.do(lambda: self.store.set_question(self.current(), text))
+        return self.change(lambda d: self.store.set_question(d, text))
+
+    def save_all(self):
+        """Sichert alles Getippte, auch die halb fertige Idee."""
+        return (self.save_question() and (not self.z.get("edit") or self.save_idea())
+                and (not clean_text(self.z.get("title")) or self.add_idea()))
 
     def add_idea(self):
         z = self.z
-
-        def add():
-            self.store.add_proposal(self.current(), z.get("title", ""), z.get("desc", ""), z.get("author"))
-        if not self.do(add):
+        if not self.change(lambda did: self.store.add_proposal(
+                did, z.get("title", ""), z.get("desc", ""), z.get("author"))):
             self.idea_field.focus_set()
             return False
         self.hint(None)
@@ -1173,6 +1180,8 @@ class App:
         Txt(card, self.t("null_note"), 14, fg=MUTED).pack(fill="x")
 
     def edit_idea(self, idea):
+        if self.z.get("edit") and not self.save_idea():
+            return                      # erst die angefangene Änderung klären
         self.z.update(edit=idea["id"], e_title=idea["title"], e_desc=idea["description"],
                       e_author=idea["author"])
         self.draw_ideas()
@@ -1213,14 +1222,14 @@ class App:
 
     def save_idea(self):
         z = self.z
-        if not self.do(self.store.update_proposal, self.current(), z["edit"], title=z["e_title"],
+        if not self.do(self.store.update_proposal, self.args["did"], z["edit"], title=z["e_title"],
                        description=z["e_desc"], author=z["e_author"]):
             return False
         self.cancel_edit()
         return True
 
     def delete_idea(self, idea):
-        if self.do(self.store.delete_proposal, self.current(), idea["id"]):
+        if self.do(self.store.delete_proposal, self.args["did"], idea["id"]):
             self.draw_ideas()
 
     def draw_options(self):
@@ -1249,11 +1258,11 @@ class App:
             "scale": settings["default_scale"], "visibility": settings["default_visibility"]}
 
         def scale(value):
-            if self.do(lambda: self.store.set_scale(self.current(), value)):
+            if self.change(lambda d: self.store.set_scale(d, value)):
                 self.draw_options()
 
         def visibility(value):
-            if self.do(lambda: self.store.set_visibility(self.current(), value)):
+            if self.change(lambda d: self.store.set_visibility(d, value)):
                 self.draw_options()
         Txt(box, self.t("scale_label"), 14, True).pack(fill="x")
         self.segments(box, self.scale_options(), d["scale"], scale)
@@ -1275,7 +1284,7 @@ class App:
         Txt(self.people_box, self.t("present_help"), 14, fg=MUTED).pack(fill="x", pady=(0, 8))
 
         def toggle(pid):
-            if self.do(lambda: self.store.set_present(self.current(), pid, pid not in here)):
+            if self.change(lambda d: self.store.set_present(d, pid, pid not in here)):
                 self.draw_present()
         self.person_buttons(self.people_box, people, here, toggle, width=158 if len(people) > 5 else 324)
 
@@ -1289,17 +1298,13 @@ class App:
                       lambda pid=p["id"]: command(pid), active=on, mark="✓" if on else "", width=width)
 
     def start_rating(self):
-        if not self.save_question():
+        if not self.save_all():
             return
-        if self.z.get("edit") and not self.save_idea():
-            return
-        if self.z.get("title", "").strip() and not self.add_idea():
-            return
-        if not self.z["question"].strip():
+        if not clean_text(self.z["question"]):
             self.hint(self.t("err_question_empty"), bad=True)
             self.question_field.focus_set()
             return
-        did = self.current()
+        did = self.args["did"]
         try:
             self.store.start_rating(did)
         except SKError as error:
@@ -1571,7 +1576,7 @@ class App:
                 self.cells[bad[0]].focus_set()
         Btn(self.footer, self.t("save"), submit, kind="primary", size=20, height=60, width=300).pack(
             side="right", pady=(8, 14))
-        Btn(self.footer, "← " + self.t("back"), lambda: self.unless_dirty(back), height=60).pack(
+        Btn(self.footer, "← " + self.t("back"), lambda: self.leaving(back), height=60).pack(
             side="left", pady=(8, 14))
         next(iter(self.cells.values())).focus_set()
 
@@ -1787,13 +1792,13 @@ class App:
         return canvas
 
     # ---- Archiv ----------------------------------------------------------
-    def v_archive(self):
+    def v_archive(self, page=0):
         self.heading(self.t("archive_title"))
         entries = self.store.archive()
         if not entries:
             Txt(self.page, self.t("archive_empty"), 16, fg=MUTED).pack(fill="x")
-        count = self.z.setdefault("count", 20)
-        for snapshot in entries[:count]:
+        size = 20                       # seitenweise, damit auch ein volles Archiv flott bleibt
+        for snapshot in entries[page * size:(page + 1) * size]:
             card = self.card(self.page)
             card.columnconfigure(0, weight=1)
             info = tk.Frame(card, bg=CARD)
@@ -1810,15 +1815,16 @@ class App:
             if snapshot["round"] > 1:
                 when = self.t("round", n=snapshot["round"]) + " · " + when
             Txt(info, when, 14, fg=MUTED).pack(fill="x", pady=(2, 0))
-            Btn(card, self.t("show"), lambda a=snapshot["id"]: self.show(self.v_archived, aid=a),
+            Btn(card, self.t("show"), lambda a=snapshot["id"]: self.show(self.v_archived, aid=a, page=page),
                 kind="primary").grid(row=0, column=1, padx=(12, 0))
-        if len(entries) > count:
-            def more():
-                self.z["count"] += 20
-                self.refresh()
-            Btn(self.page, self.t("more_entries"), more).pack(pady=8)
+        row = tk.Frame(self.page, bg=BG)
+        row.pack(fill="x", pady=8)
+        if page:
+            Btn(row, self.t("newer_entries"), lambda: self.show(self.v_archive, page=page - 1)).pack(side="left")
+        if len(entries) > (page + 1) * size:
+            Btn(row, self.t("more_entries"), lambda: self.show(self.v_archive, page=page + 1)).pack(side="right")
 
-    def v_archived(self, aid, origin=None):
+    def v_archived(self, aid, origin=None, page=0):
         """Abgelegte Entscheidung. `origin` ist die offene Runde, aus der man kommt."""
         snapshot, result = self.store.archived(aid), self.store.evaluate_archived(aid)
         done = snapshot["status"] == "done"
@@ -1843,7 +1849,7 @@ class App:
                                 title=self.title_of(entry), old=entry["old"], new=entry["new"]), 14).pack(
                                     fill="x", pady=2)
         Btn(self.footer, "← " + self.t("back"), lambda: self.open_decision(origin) if origin
-            else self.show(self.v_archive), height=56).pack(side="left", pady=(8, 14))
+            else self.show(self.v_archive, page=page), height=56).pack(side="left", pady=(8, 14))
         if done:
             Btn(self.footer, self.t("improve"), lambda: self.improve(aid), height=56).pack(
                 side="right", pady=(8, 14))

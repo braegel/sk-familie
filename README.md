@@ -73,6 +73,7 @@ Aufbau: `sk_engine.py` enthält Fachlogik und Daten, `sk_app.py` die Oberfläche
 - **„Bewertung ändern“** ist ein zusätzlicher Knopf im Ergebnis, weil Werte bis zum Abschluss
   änderbar sind.
 - **Eine Entscheidung entsteht erst mit der ersten Eingabe**, damit keine leeren Einträge liegen bleiben.
+- **Eine getippte, aber noch nicht hinzugefügte Idee** wird beim Verlassen der Ansicht mitgespeichert.
 - **Live-Zwischenstand:** Vollständig bewertete Ideen zeigen schon Summe und Rang; einen Gewinner
   gibt es erst, wenn alle fertig sind.
 - **Doppelklick-Schutz:** Ein zweiter Klick an derselben Stelle zählt erst nach 0,45 Sekunden.
