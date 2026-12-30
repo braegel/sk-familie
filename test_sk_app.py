@@ -204,6 +204,30 @@ class Bedienung(unittest.TestCase):
         return {self.app.title_of(z): (z["sum"], z["rank"]) for z in result["rows"]}
 
 
+class ArchivLoeschen(Bedienung):
+    def test_loeschen_mit_rueckfrage(self):
+        app, store = self.app, self.app.store
+        for i in range(21):             # zwei Seiten, auf der zweiten nur ein Eintrag
+            d = store.create_decision("Frage %d" % i)
+            store.add_proposal(d, "Kino")
+            store.start_rating(d)
+            for p in store.profiles():
+                for v in store.decision(d)["proposals"]:
+                    store.rate(d, p["id"], v["id"], 1)
+            store.close(d)
+        app.show(app.v_archive, page=1)
+        self.auffrischen()
+        self.klick(TEXTE["de"]["delete"])
+        self.klick(TEXTE["de"]["cancel"])
+        self.assertEqual(len(store.archive()), 21)
+        self.klick(TEXTE["de"]["delete"])
+        self.klick(TEXTE["de"]["delete"], -1)       # in der Rückfrage
+        self.assertEqual(len(store.archive()), 20)
+        self.assertNotIn("Frage 0", [a["question"] for a in store.archive()])
+        self.assertEqual(len([b for b in self.widgets(Btn) if b.text == TEXTE["de"]["show"]]), 20)
+        self.assertEqual(self.fehler, [])
+
+
 class TextTests(unittest.TestCase):
     def test_gleiche_schluessel_und_platzhalter(self):
         de, en = TEXTE["de"], TEXTE["en"]

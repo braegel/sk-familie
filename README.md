@@ -66,7 +66,7 @@ nur das veraltete Tk 8.5 mit. Die App erkennt das und sagt, was zu tun ist.
    an (Tasten gehen auch). Am Ende prüft jede Person ihre Zahlen und tippt auf „Fertig“.
 4. **Ergebnis:** Der kleinste Haufen Steine gewinnt. Unter „Hier nachfragen“ steht, wer etwas gar
    nicht möchte. Sprecht darüber.
-5. **So machen wir's** legt die Entscheidung ins Archiv. **Vorschläge verbessern** startet eine neue
+5. **So machen wir's** legt die Entscheidung ins Archiv. Dort lässt sie sich auch wieder löschen. **Vorschläge verbessern** startet eine neue
    Runde mit denselben Ideen, die ihr dann anpassen könnt.
 
 Unter „Mehr Optionen“ gibt es die genaue Skala von 0 bis 10 und die sofort sichtbaren Zahlen.

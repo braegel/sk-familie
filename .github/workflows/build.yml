@@ -69,7 +69,7 @@ jobs:
         run: |
           mkdir paket
           case "$RUNNER_OS" in
-            macOS) ditto -c -k --keepParent dist/SK-Familie.app "paket/SK-Familie-${{ matrix.name }}.zip" ;;
+            macOS) ditto -c -k --norsrc --noextattr --keepParent dist/SK-Familie.app "paket/SK-Familie-${{ matrix.name }}.zip" ;;
             Windows) cp dist/SK-Familie.exe paket/SK-Familie-Windows.exe ;;
             Linux) tar -czf paket/SK-Familie-Linux-x86_64.tar.gz -C dist SK-Familie ;;
           esac

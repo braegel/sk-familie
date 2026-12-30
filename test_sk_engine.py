@@ -562,6 +562,22 @@ class NeueRundeTests(BewertungsBasis):
         self.fehler("round_continued", self.store.new_round, self.d)
 
 
+class ArchivLoeschenTests(BewertungsBasis):
+    def test_loeschen_loest_den_verweis_und_gibt_personen_frei(self):
+        self.fuellen(SZENARIO_1)
+        aid = self.store.close(self.d)
+        neu = self.store.new_round(aid)
+        self.store.delete_archived(aid)
+        self.assertEqual(self.store.archive(), [])
+        self.assertIsNone(self.store.decision(neu)["previous"])
+        self.assertEqual(self.store.decision(neu)["round"], 2)
+        self.fehler("decision_unknown", self.store.delete_archived, aid)
+        self.store.delete_decision(neu)
+        self.store.delete_profile(self.p["Ben"])
+        self.assertEqual(self.oeffnen().archive(), [])
+        self.assertIsNone(self.oeffnen().recovered)
+
+
 class KorrekturTests(BewertungsBasis):
     def setUp(self):
         super().setUp()

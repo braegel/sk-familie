@@ -669,6 +669,14 @@ class Store:
     def archived(self, aid):
         return copy.deepcopy(self._archived(aid))
 
+    @_change
+    def delete_archived(self, aid):
+        """Löscht einen Eintrag; spätere Runden verlieren nur den Verweis darauf."""
+        self._data["archive"].remove(self._archived(aid))
+        for entry in self._data["archive"] + self._data["decisions"]:
+            if entry["previous"] == aid:
+                entry["previous"] = None
+
     def evaluate_archived(self, aid):
         """Rechnet ausschließlich mit den damals gespeicherten Angaben."""
         snapshot = self.archived(aid)

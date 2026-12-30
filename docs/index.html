@@ -687,6 +687,9 @@ class Engine {
   #archived(id) { const a = this.data.archive.find(a => a.id === id); if (!a) throw new SKError("decision_unknown"); return a; }
   archive() { return clone(this.data.archive).reverse(); }
   archived(id) { return clone(this.#archived(id)); }
+  deleteArchived(id) { this.change(() => {
+    this.data.archive.splice(this.data.archive.indexOf(this.#archived(id)), 1);
+    for (const e of [...this.data.archive, ...this.data.decisions]) if (e.previous === id) e.previous = null; }); }
   evaluateArchived(id) {
     const a = this.archived(id), done = a.status === "done";
     const r = evaluateCore(a, a.people, a.absent, a.threshold, a.ratings, done);
@@ -1053,9 +1056,12 @@ const VIEWS = {
 
   archive({page = 0}) {
     const all = engine.archive(), size = 20;
+    page = Math.min(page, Math.floor(Math.max(0, all.length - 1) / size));       // letzte Seite leer gelöscht
     return {page: [heading(t("archive_title")), !all.length && h("p.m", {}, t("archive_empty")), all.slice(page * size, (page + 1) * size).map(a =>
       h("div.card.row", {}, h("div.grow", {}, h("div.t.b", {}, a.question), h("div.t", {}, a.status === "continued" ? t("continued")
         : t("result_was", {titles: engine.evaluateArchived(a.id).rows.filter(r => r.winner).map(titleOf).join(" / ")})), h("div.m", {}, closed(a))),
+        btn(t("delete"), () => ask(t("ask_delete", {question: a.question}), t("delete"),
+          () => attempt(() => engine.deleteArchived(a.id)) && show("archive", {page})), "danger"),
         btn(t("show"), () => show("archived", {aid: a.id, page}), "primary"))),
       h("div.row", {}, page > 0 && btn(t("newer_entries"), () => show("archive", {page: page - 1})), h("span.grow"),
         all.length > (page + 1) * size && btn(t("more_entries"), () => show("archive", {page: page + 1})))]};

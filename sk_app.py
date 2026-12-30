@@ -1798,6 +1798,11 @@ class App:
         if not entries:
             Txt(self.page, self.t("archive_empty"), 16, fg=MUTED).pack(fill="x")
         size = 20                       # seitenweise, damit auch ein volles Archiv flott bleibt
+        page = min(page, max(0, len(entries) - 1) // size)      # letzte Seite leer gelöscht
+
+        def delete(aid):
+            if self.do(self.store.delete_archived, aid):
+                self.show(self.v_archive, page=page)
         for snapshot in entries[page * size:(page + 1) * size]:
             card = self.card(self.page)
             card.columnconfigure(0, weight=1)
@@ -1816,7 +1821,10 @@ class App:
                 when = self.t("round", n=snapshot["round"]) + " · " + when
             Txt(info, when, 14, fg=MUTED).pack(fill="x", pady=(2, 0))
             Btn(card, self.t("show"), lambda a=snapshot["id"]: self.show(self.v_archived, aid=a, page=page),
-                kind="primary").grid(row=0, column=1, padx=(12, 0))
+                kind="primary").grid(row=0, column=2)
+            Btn(card, self.t("delete"), lambda a=snapshot: self.ask(
+                self.t("ask_delete", question=a["question"]), self.t("delete"),
+                lambda: delete(a["id"])), kind="danger").grid(row=0, column=1, padx=12)
         row = tk.Frame(self.page, bg=BG)
         row.pack(fill="x", pady=8)
         if page:

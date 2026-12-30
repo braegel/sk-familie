@@ -99,13 +99,15 @@ class Regeln(unittest.TestCase):
           checkData(gespeichert); r.kaputt = 0;
           for (const f of [x => { x.settings.threshold = 11; }, x => { x.decisions[0].present = ["x"]; }, x => { delete x.archive[0].ratings[a][k]; }]) {
             const x = clone(gespeichert); f(x); try { checkData(x); } catch { r.kaputt++; } }
-          r.daten = gespeichert; aus(r);""")
+          r.daten = clone(gespeichert); e.deleteArchived(d);
+          r.geloescht = [e.archive().length, e.decision(neu).previous]; aus(r);""")
         daten = ergebnis.pop("daten")
         self.assertEqual(ergebnis, {
             "doppelt": "profile_name_taken", "ohneIdee": "no_own_proposal", "null": "proposal_title_taken",
             "gleich": "proposal_title_taken", "feld": "rating_invalid", "nichts": 0, "zuFrueh": "not_complete",
             "geheim": None, "hatWerte": "person_has_ratings", "speichern": "save_failed", "zurueck": 6, "gewinner": True,
-            "benutzt": "profile_in_use", "geaendert": 1, "protokoll": 1, "runde": 2, "eigeneIdeen": 3, "kaputt": 3})
+            "benutzt": "profile_in_use", "geaendert": 1, "protokoll": 1, "runde": 2, "eigeneIdeen": 3, "kaputt": 3,
+            "geloescht": [0, None]})
         sk_engine._check_data(daten)        # das Datenformat ist dasselbe wie in der Python-App
 
 
