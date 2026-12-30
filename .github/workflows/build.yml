@@ -45,6 +45,8 @@ jobs:
         run: python -c "import sys, tkinter; print(sys.version, 'Tk', tkinter.Tcl().eval('info patchlevel'))"
       - name: Engine-Tests
         run: python -m unittest test_sk_engine
+      - name: Tests der HTML-Version
+        run: python -m unittest test_web
       - name: GUI-Tests
         run: python -m unittest test_sk_app -v
       - name: Programm bauen

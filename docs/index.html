@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Kein Netzzugriff: Die Seite lädt und sendet nichts. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<meta name="description" content="Familien-Entscheidungen: Alle legen Steine, der kleinste Haufen gewinnt.">
+<title>SK-Familie</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23FBF3E4'/%3E%3Cg stroke='%231F1B16' stroke-width='2'%3E%3Cellipse cx='33' cy='64' rx='17' ry='12' fill='%232D6CDF'/%3E%3Cellipse cx='67' cy='64' rx='17' ry='12' fill='%23E8833A'/%3E%3Cellipse cx='50' cy='42' rx='17' ry='12' fill='%232E9E5B'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+:root{--bg:#FBF3E4;--line:#EADFC8;--blue:#2D6CDF;--dark:#1F4FA8;--ink:#1F1B16;--muted:#686256;--green:#2E9E5B;--yellow:#F2B233;--red:#D64545;color-scheme:light}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:19px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100dvh;display:flex;flex-direction:column;overflow-wrap:anywhere}
+nav{background:#fff;border-bottom:2px solid var(--line);display:flex;flex-wrap:wrap;gap:4px;padding:5px 8px;position:sticky;top:0;z-index:2}
+nav .gap{flex:1}
+button{font:inherit;font-weight:700;min-height:46px;padding:8px 18px;border-radius:9px;border:1.5px solid #9DB7E6;background:#fff;color:var(--dark);cursor:pointer;touch-action:manipulation;overflow-wrap:break-word}
+button:focus:not(:focus-visible){outline:none}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+@media(hover:hover){button:hover{background:#EAF1FD}button.primary:hover{background:var(--dark)}button.go:hover{background:#37AE67}button.danger:hover{background:#FDECEA}}
+nav button{border-color:transparent;padding:8px 14px}
+button.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+button.go{background:var(--green);border-color:var(--green);color:var(--ink)}
+button.on,button.on:hover{background:var(--dark);border-color:var(--dark);color:#fff}
+button.danger{color:#A32A2A;border-color:#E0A19C}
+button.big{font-size:1.5em;min-height:68px;min-width:min(420px,100%)}
+button.huge{font-size:1.9em;min-height:110px;width:100%}
+main{flex:1;width:100%;max-width:1140px;margin:0 auto;padding:10px 16px 24px}
+footer{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;z-index:1}
+footer .gap{flex:1}
+footer:empty{display:none}
+h1{font-size:1.75em;margin:.35em 0 .5em;line-height:1.2}
+h2{font-size:1.3em;margin:0 0 .3em}
+p{margin:.2em 0}
+.t{font-size:1.5em;line-height:1.25}
+.b{font-weight:700}.m{color:var(--muted)}.c{text-align:center}
+.card{background:#fff;border:2px solid var(--line);border-radius:6px;padding:12px 16px;margin:0 0 10px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>.grow{flex:1 1 240px;min-width:0}
+input{font:inherit;font-size:1.5em;width:100%;min-height:50px;padding:6px 10px;border:2px solid #B9AC90;border-radius:4px;background:#fff;color:var(--ink);caret-color:var(--ink)}
+input:focus{outline:3px solid var(--blue);outline-offset:0;border-color:var(--blue)}
+input.small{font-size:1em}
+label{font-weight:700;display:block;margin:.5em 0 .15em}
+.hint{padding:12px 16px;font-weight:700;border-left:8px solid var(--green);background:#E7F4EB}.hint.bad{border-color:var(--red);background:#FBE3E1}
+.steps{display:flex;gap:8px;flex-wrap:wrap;font-weight:700;color:var(--muted);align-items:center}.steps b{background:var(--dark);color:#fff;padding:4px 14px}
+.status{display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center;margin:4px 0 12px}.status>span{display:inline-flex;gap:4px;align-items:center}.status .n{margin-left:auto;font-weight:700}
+.av{display:inline-flex;align-items:center;justify-content:center;flex:none;width:36px;height:36px;border-radius:50%;border:1.5px solid var(--ink);font-weight:700;font-size:17px}
+.av.xl{width:92px;height:92px;font-size:40px}.av.off{background:#fff!important;color:var(--muted)!important;border:2px dashed var(--muted)}
+.person{display:flex;gap:10px;align-items:center;text-align:left;min-height:62px;padding:8px 12px;min-width:150px}
+.person small{display:block;font-size:.95em;font-weight:400;color:var(--muted)}.person.off{background:#F4EDDD;border-color:var(--line);color:var(--muted);font-weight:400}
+.flow{display:flex;flex-wrap:wrap;gap:8px}
+.collect{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:20px;align-items:start}
+@media(max-width:800px){.collect{grid-template-columns:minmax(0,1fr)}}
+.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0}
+.quick button{min-height:176px;font-size:1.2em;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:14px 8px;border:1.5px solid var(--ink)}
+.quick .num{font-size:1.7em;line-height:1}
+.exact{display:grid;grid-template-columns:repeat(11,1fr);gap:7px;margin:14px 0}
+.exact button{min-height:92px;font-size:1.5em;padding:2px;border:1.5px solid var(--ink)}
+@media(max-width:700px){.exact{grid-template-columns:repeat(4,1fr)}.exact button{min-height:68px}}
+.chosen{box-shadow:inset 0 0 0 5px currentColor}
+.stone{display:inline-flex;align-items:center;justify-content:center;width:44px;height:33px;border-radius:50%;border:2px solid var(--ink);background:#fff;font-weight:700;font-size:17px;margin:0 1px}
+.heap{display:inline-flex;flex-direction:column-reverse;align-items:center}.heap div{display:flex}.heap div+div{margin-bottom:-6px}
+.win{background:#E7F4EB;border:3px solid var(--green);border-radius:6px;padding:16px;text-align:center;margin-bottom:12px}.win .big{font-size:2.3em;font-weight:700;line-height:1.2;margin:.15em 0}
+.wins{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:10px;margin:8px 0 12px}.wins .win{margin:0;display:flex;align-items:center;justify-content:center;font-size:1.7em;font-weight:700}
+.pile{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr) 60px;gap:12px;align-items:center;border-top:1px solid var(--line);padding:8px 0}
+@media(max-width:700px){.pile{grid-template-columns:minmax(0,1fr) 50px}.pile>:first-child{grid-column:1/3}}
+.pile .sum{font-size:1.9em;font-weight:700;text-align:right}
+.bar{display:flex;height:42px}.bar i{border:1.5px solid var(--ink);margin-right:-1.5px;min-width:3px}
+.ask{border-left:5px solid var(--red);padding:2px 12px;margin:8px 0;font-size:1.1em}
+.scroll{overflow-x:auto}
+table{border-collapse:separate;border-spacing:4px;width:100%}th{font-weight:400;font-size:.95em;vertical-align:bottom}td,th{text-align:center}td:first-child{text-align:left;width:60%;min-width:170px}
+td.v{min-width:44px;height:40px;font-weight:700;font-size:1.1em}td.s{font-weight:700;font-size:1.25em}td input{width:64px;font-size:1.25em;text-align:center;padding:4px}
+input.bad{background:#F9C9C5;border:4px solid var(--red)}
+.sw{width:52px;height:52px;min-height:52px;border-radius:50%;padding:0;border:2px solid transparent;background-clip:padding-box}.sw.taken{transform:scale(.72)}.sw.sel{border:3px solid var(--ink);box-shadow:inset 0 0 0 4px #fff}
+.over{position:fixed;inset:0;background:#D8CDB4;display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}.over .card{max-width:680px;width:100%;padding:22px}
+@media(max-width:700px){
+body{font-size:17px}
+nav{position:static;gap:2px;padding:4px;justify-content:space-between}nav .gap{display:none}nav button{padding:6px 5px;font-size:14px;min-height:44px}nav:not(.first) .lang{display:none}
+main{padding:8px 12px 16px}footer{position:static;padding:10px 12px}footer .gap{display:none}footer button{flex:1 1 auto}
+h1{margin:.2em 0 .4em}.steps{font-size:15px;gap:6px}.steps b{padding:3px 8px}.av.xl{width:72px;height:72px;font-size:32px}
+button.big{min-height:60px;font-size:1.35em}button.huge{min-height:90px;font-size:1.5em}.quick{gap:8px}.quick button{min-height:160px;font-size:1.05em;padding:12px 4px}.quick .stone{width:36px;height:27px}
+}
+</style>
+</head>
+<body>
+<noscript>Bitte JavaScript einschalten. / Please enable JavaScript.</noscript>
+<div id="app" style="display:contents">
+<nav id="nav"></nav>
+<main><div id="hint" role="status" aria-live="polite" style="margin-bottom:8px"></div><div id="page"></div></main>
+<footer id="footer"></footer>
+</div>
+<div id="over"></div>
+<script id="texte">
+const TEXTE = {
+ "de": {
+  "null": "Alles bleibt, wie es ist",
+  "months": "Jan. Feb. März Apr. Mai Juni Juli Aug. Sep. Okt. Nov. Dez.",
+  "date": "{day}. {month} {year}, {time} Uhr",
+  "nav_home": "Entscheidungen",
+  "nav_archive": "Archiv",
+  "nav_family": "Familie",
+  "nav_settings": "Einstellungen",
+  "add": "Hinzufügen",
+  "edit": "Ändern",
+  "delete": "Löschen",
+  "save": "Speichern",
+  "cancel": "Abbrechen",
+  "back": "Zurück",
+  "done": "Fertig",
+  "continue": "Weiter",
+  "new_decision": "Neue Entscheidung",
+  "home_title": "Was wollt ihr entscheiden?",
+  "home_open": "Noch offen",
+  "home_empty": "Gerade ist nichts offen.",
+  "no_question": "(Noch keine Frage)",
+  "phase_collect": "Ihr sammelt noch Ideen.",
+  "phase_rate": "Ihr bewertet gerade: {x} von {y} bewertet.",
+  "phase_result": "Alle sind fertig. Schaut euch das Ergebnis an.",
+  "ask_delete": "„{question}“ löschen? Das geht nicht rückgängig.",
+  "round": "Runde {n}",
+  "see_previous": "Vorige Runde ansehen",
+  "step1": "1 Vorschlagen",
+  "step2": "2 Bewerten",
+  "step3": "3 Auswerten",
+  "status_collect": "Ihr sammelt Ideen.",
+  "st_done": "Fertig:",
+  "st_turn": "Dran:",
+  "st_open": "Fehlt noch:",
+  "rated": "{x} von {y} bewertet",
+  "question_label": "Worum geht es?",
+  "ideas_label": "Eure Ideen",
+  "ideas_rule": "Schreibt nur Ideen auf, die wirklich gehen.",
+  "ideas_many": "Mit weniger Ideen geht es schneller.",
+  "null_note": "Ist immer dabei.",
+  "by": "Von {name}",
+  "present_label": "Wer ist dabei?",
+  "present_help": "Tippt weg, wer nicht da ist.",
+  "is_here": "ist da",
+  "not_here": "nicht da",
+  "more": "Mehr Optionen",
+  "less": "Weniger Optionen",
+  "next_desc": "Mehr zur nächsten Idee",
+  "next_author": "Von wem ist die nächste Idee?",
+  "edit_title": "Idee",
+  "edit_desc": "Mehr dazu",
+  "edit_author": "Von wem?",
+  "everyone": "Von allen",
+  "scale_label": "Wie wollt ihr bewerten?",
+  "scale_quick": "Schnell: 0 bis 2",
+  "scale_exact": "Genau: 0 bis 10",
+  "vis_label": "Wann seht ihr die Zahlen?",
+  "vis_hidden": "Wenn alle fertig sind",
+  "vis_live": "Sofort",
+  "start": "Los geht's",
+  "turn": "Jetzt ist {name} dran",
+  "i_am": "Ich bin {name}",
+  "look_away": "Die anderen schauen kurz weg.",
+  "turn_done": "{name} ist schon fertig. Etwas ändern?",
+  "someone_else": "Ist jemand anders dran?",
+  "all_done": "Alle sind fertig!",
+  "to_result": "Zum Ergebnis",
+  "change_who": "Wer will etwas ändern?",
+  "is_done": "fertig",
+  "is_open": "noch nicht fertig",
+  "enter_all": "Alle eingeben",
+  "who_is_here": "Wer ist dabei?",
+  "back_to_ideas": "Zurück zu den Ideen",
+  "live_title": "So steht es gerade",
+  "ask_table": "Dann siehst du alle Zahlen, auch die geheimen. Trotzdem weiter?",
+  "ask_table_yes": "Ja, zeigen",
+  "ask_leave": "{name} ist doch nicht dabei. Die Bewertungen von {name} werden gelöscht.",
+  "ask_leave_yes": "Ja, löschen",
+  "people_help": "Tippt an, wer dazukommt oder weg muss.",
+  "how_much": "Wie sehr stört dich das?",
+  "idea_n": "Idee {i} von {n}",
+  "q0": "Ist okay für mich",
+  "q1": "Stört mich etwas",
+  "q2": "Will ich gar nicht",
+  "no_stone": "kein Stein",
+  "e0": "0 = stört mich nicht",
+  "e10": "10 = geht gar nicht",
+  "exact_help": "Tippe eine Zahl an. Mit Tasten: Zahl drücken, dann Enter.",
+  "quick_help": "Tippe an, was passt. Mit Tasten: 0, 1 oder 2.",
+  "so_far": "Bisher gewählt: {v}",
+  "review": "{name}, stimmt das so?",
+  "winner_line": "{title} stört uns am wenigsten.",
+  "tie_line": "Gleich gut! Besprecht am Tisch, was ihr nehmt.",
+  "null_line": "Es bleibt, wie es ist. Vielleicht findet ihr noch eine bessere Idee?",
+  "wins": "Gewinnt",
+  "heap_line": "Der kleinste Haufen gewinnt.",
+  "heap_help": "Jeder Stein heißt: Das stört jemanden.",
+  "bar_line": "Der kürzeste Balken gewinnt.",
+  "bar_help": "Je länger der Balken, desto mehr stört es.",
+  "heaps_plain": "So sehr hat es euch gestört",
+  "nobody": "Stört niemanden",
+  "ask_title": "Hier nachfragen",
+  "ask_line": "{name} möchte {title} gar nicht. Was müsste anders sein, damit es für {name} okay ist?",
+  "ask_null": "{name} möchte gar nicht, dass alles bleibt, wie es ist. Was müsste anders sein, damit es für {name} okay ist?",
+  "ask_none": "Hier ist nichts zu fragen. Niemand ist ganz dagegen.",
+  "ask_from": "Ab der Zahl {n} fragt ihr nach.",
+  "all_ratings": "Alle Bewertungen",
+  "sum": "Summe",
+  "rank": "Rang",
+  "not_voted": "nicht abgestimmt",
+  "accept": "So machen wir's",
+  "improve": "Vorschläge verbessern",
+  "change_rating": "Bewertung ändern",
+  "saved_archive": "Gemerkt! Ihr findet es im Archiv.",
+  "saved": "Gespeichert.",
+  "table_title": "Alle Zahlen eingeben",
+  "table_help": "Zahlen von 0 bis {max}. Leere Felder ändern nichts.",
+  "ask_unsaved": "Deine Eingabe ist noch nicht gespeichert. Trotzdem weg hier?",
+  "ask_unsaved_yes": "Ja, verwerfen",
+  "archive_title": "Das habt ihr entschieden",
+  "archive_empty": "Hier ist noch nichts.",
+  "show": "Ansehen",
+  "more_entries": "Ältere zeigen",
+  "newer_entries": "Neuere zeigen",
+  "result_was": "Ergebnis: {titles}",
+  "continued": "Weitergeführt in einer neuen Runde",
+  "continued_note": "Diese Runde habt ihr weitergeführt. Darum gibt es hier keinen Gewinner.",
+  "correct": "Korrigieren",
+  "correct_title": "Zahlen korrigieren",
+  "log_title": "Das wurde korrigiert",
+  "log_line": "{date}: {name} bei {title}: {old} → {new}",
+  "corrected": "Korrigiert. Das Ergebnis ist neu berechnet.",
+  "nothing_changed": "Es hat sich nichts geändert.",
+  "family_title": "Eure Familie",
+  "family_first": "Wer gehört zu eurer Familie?",
+  "family_need": "Ihr braucht mindestens 2 Personen.",
+  "name_label": "Name",
+  "color_label": "Farbe",
+  "color_taken": "Diese Farbe hat schon {name}.",
+  "ask_person": "{name} löschen?",
+  "set_title": "Einstellungen",
+  "set_language": "Sprache",
+  "set_scale": "So bewertet ihr meistens",
+  "set_threshold": "Schwellenwert für „Genau“: Ab dieser Zahl fragt ihr nach",
+  "set_vis": "Wann seht ihr die Zahlen?",
+  "recovered": "Die gespeicherten Daten waren beschädigt. Ihr startet neu. Eine Kopie der alten Daten liegt noch im Browser.",
+  "too_long": "Mehr als {max} Zeichen passen nicht.",
+  "table_bad": "Bitte prüfen: {cells}. Erlaubt sind Zahlen von 0 bis {max}. Es wurde nichts gespeichert.",
+  "cell": "{name} bei {title}",
+  "and_more": "und {n} weitere",
+  "err_unexpected": "Das hat leider nicht geklappt. Eure Daten sind noch da.",
+  "err_profile_name_empty": "Bitte gib einen Namen ein.",
+  "err_profile_name_taken": "Den Namen {name} gibt es schon.",
+  "err_profile_name_too_long": "Der Name ist zu lang. Höchstens {max} Zeichen.",
+  "err_profile_color_invalid": "Bitte wähle eine Farbe.",
+  "err_too_many_profiles": "Mehr als {max} Personen gehen nicht.",
+  "err_profile_unknown": "Diese Person gibt es nicht mehr.",
+  "err_profile_in_use": "{name} kommt in einer Entscheidung vor und kann nicht gelöscht werden.",
+  "err_setting_invalid": "Diese Einstellung geht nicht.",
+  "err_decision_unknown": "Diese Entscheidung gibt es nicht mehr.",
+  "err_question_empty": "Schreibt zuerst auf, worum es geht.",
+  "err_question_too_long": "Die Frage ist zu lang. Höchstens {max} Zeichen.",
+  "err_proposal_title_empty": "Bitte schreibt eine Idee auf.",
+  "err_proposal_title_too_long": "Die Idee ist zu lang. Höchstens {max} Zeichen.",
+  "err_proposal_title_taken": "„{title}“ steht schon da.",
+  "err_description_too_long": "Der Text ist zu lang. Höchstens {max} Zeichen.",
+  "err_proposal_unknown": "Diese Idee gibt es nicht mehr.",
+  "err_null_protected": "„Alles bleibt, wie es ist“ ist immer dabei.",
+  "err_not_collecting": "Die Ideen stehen jetzt fest.",
+  "err_not_rating": "Ihr sammelt noch Ideen.",
+  "err_no_own_proposal": "Schreibt mindestens eine Idee auf.",
+  "err_too_few_present": "Mindestens {min} müssen dabei sein. Holt zuerst jemanden dazu.",
+  "err_last_person": "Eine Person muss dabei bleiben. Holt zuerst jemanden dazu.",
+  "err_already_rated": "Jemand hat schon bewertet. Die Ideen stehen jetzt fest.",
+  "err_scale_locked": "Jemand hat schon bewertet. Das bleibt jetzt so.",
+  "err_visibility_locked": "Jemand hat schon bewertet. Das bleibt jetzt so.",
+  "err_person_not_present": "Diese Person ist nicht dabei.",
+  "err_person_has_ratings": "{name} hat schon bewertet.",
+  "err_rating_invalid": "Erlaubt sind Zahlen von 0 bis {max}.",
+  "err_not_complete": "Es sind noch nicht alle fertig.",
+  "err_round_continued": "Diese Runde habt ihr weitergeführt. Ihr könnt sie nur ansehen.",
+  "err_save_failed": "Speichern ging nicht. Vielleicht ist ein privates Fenster offen oder der Speicher voll.",
+  "no_storage": "Dieser Browser speichert hier nichts. Vielleicht ist ein privates Fenster offen.",
+  "web_note": "Alles bleibt in diesem Browser auf diesem Gerät. Wer die Browserdaten löscht, löscht auch eure Entscheidungen."
+ },
+ "en": {
+  "null": "Everything stays as it is",
+  "months": "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec",
+  "date": "{day} {month} {year}, {time}",
+  "nav_home": "Decisions",
+  "nav_archive": "Archive",
+  "nav_family": "Family",
+  "nav_settings": "Settings",
+  "add": "Add",
+  "edit": "Change",
+  "delete": "Delete",
+  "save": "Save",
+  "cancel": "Cancel",
+  "back": "Back",
+  "done": "Done",
+  "continue": "Continue",
+  "new_decision": "New decision",
+  "home_title": "What do you want to decide?",
+  "home_open": "Still open",
+  "home_empty": "Nothing is open right now.",
+  "no_question": "(No question yet)",
+  "phase_collect": "You are still collecting ideas.",
+  "phase_rate": "You are rating: {x} of {y} rated.",
+  "phase_result": "Everyone is done. Have a look at the result.",
+  "ask_delete": "Delete “{question}”? You cannot undo this.",
+  "round": "Round {n}",
+  "see_previous": "See the last round",
+  "step1": "1 Suggest",
+  "step2": "2 Rate",
+  "step3": "3 Result",
+  "status_collect": "You are collecting ideas.",
+  "st_done": "Done:",
+  "st_turn": "Now:",
+  "st_open": "Still missing:",
+  "rated": "{x} of {y} rated",
+  "question_label": "What is it about?",
+  "ideas_label": "Your ideas",
+  "ideas_rule": "Only write down ideas that can really happen.",
+  "ideas_many": "It is quicker with fewer ideas.",
+  "null_note": "Is always included.",
+  "by": "From {name}",
+  "present_label": "Who is here?",
+  "present_help": "Tap anyone who is away.",
+  "is_here": "is here",
+  "not_here": "not here",
+  "more": "More options",
+  "less": "Fewer options",
+  "next_desc": "More about the next idea",
+  "next_author": "Whose idea is the next one?",
+  "edit_title": "Idea",
+  "edit_desc": "More about it",
+  "edit_author": "Whose idea?",
+  "everyone": "Everyone's",
+  "scale_label": "How do you want to rate?",
+  "scale_quick": "Quick: 0 to 2",
+  "scale_exact": "Exact: 0 to 10",
+  "vis_label": "When do you see the numbers?",
+  "vis_hidden": "When everyone is done",
+  "vis_live": "Right away",
+  "start": "Let's go",
+  "turn": "Now it's {name}'s turn",
+  "i_am": "I am {name}",
+  "look_away": "Everyone else, please look away.",
+  "turn_done": "{name} is already done. Change something?",
+  "someone_else": "Is it someone else's turn?",
+  "all_done": "Everyone is done!",
+  "to_result": "See the result",
+  "change_who": "Who wants to change something?",
+  "is_done": "done",
+  "is_open": "not done yet",
+  "enter_all": "Enter all",
+  "who_is_here": "Who is here?",
+  "back_to_ideas": "Back to the ideas",
+  "live_title": "How it looks right now",
+  "ask_table": "You will see all numbers, even the secret ones. Go on?",
+  "ask_table_yes": "Yes, show them",
+  "ask_leave": "{name} can't take part after all. The ratings from {name} will be deleted.",
+  "ask_leave_yes": "Yes, delete",
+  "people_help": "Tap who is joining or has to leave.",
+  "how_much": "How much does this bother you?",
+  "idea_n": "Idea {i} of {n}",
+  "q0": "Fine with me",
+  "q1": "Bothers me a bit",
+  "q2": "I really don't want this",
+  "no_stone": "no stone",
+  "e0": "0 = doesn't bother me",
+  "e10": "10 = no way",
+  "exact_help": "Tap a number. With keys: press a number, then Enter.",
+  "quick_help": "Tap what fits. With keys: 0, 1 or 2.",
+  "so_far": "Chosen so far: {v}",
+  "review": "{name}, is this right?",
+  "winner_line": "{title} bothers us the least.",
+  "tie_line": "Equally good! Talk about which one you pick.",
+  "null_line": "Everything stays as it is. Maybe you can still find a better idea?",
+  "wins": "Wins",
+  "heap_line": "The smallest pile wins.",
+  "heap_help": "Each stone means: this bothers someone.",
+  "bar_line": "The shortest bar wins.",
+  "bar_help": "The longer the bar, the more it bothers you.",
+  "heaps_plain": "How much it bothered you",
+  "nobody": "Bothers nobody",
+  "ask_title": "Ask about this",
+  "ask_line": "{name} really doesn't want {title}. What would have to change to make it okay for {name}?",
+  "ask_null": "{name} really doesn't want everything to stay as it is. What would have to change to make it okay for {name}?",
+  "ask_none": "Nothing to ask here. Nobody is really against anything.",
+  "ask_from": "You ask about every number from {n} up.",
+  "all_ratings": "All ratings",
+  "sum": "Total",
+  "rank": "Rank",
+  "not_voted": "did not vote",
+  "accept": "Let's do it",
+  "improve": "Improve the ideas",
+  "change_rating": "Change a rating",
+  "saved_archive": "Got it! You can find it in the archive.",
+  "saved": "Saved.",
+  "table_title": "Enter all numbers",
+  "table_help": "Numbers from 0 to {max}. Empty boxes change nothing.",
+  "ask_unsaved": "What you entered is not saved yet. Leave anyway?",
+  "ask_unsaved_yes": "Yes, discard",
+  "archive_title": "What you decided",
+  "archive_empty": "Nothing here yet.",
+  "show": "Open",
+  "more_entries": "Show older ones",
+  "newer_entries": "Show newer ones",
+  "result_was": "Result: {titles}",
+  "continued": "Continued in a new round",
+  "continued_note": "You continued this round. That is why there is no winner here.",
+  "correct": "Correct",
+  "correct_title": "Correct the numbers",
+  "log_title": "What was corrected",
+  "log_line": "{date}: {name} on {title}: {old} → {new}",
+  "corrected": "Corrected. The result has been worked out again.",
+  "nothing_changed": "Nothing has changed.",
+  "family_title": "Your family",
+  "family_first": "Who is in your family?",
+  "family_need": "You need at least 2 people.",
+  "name_label": "Name",
+  "color_label": "Colour",
+  "color_taken": "{name} already has this colour.",
+  "ask_person": "Delete {name}?",
+  "set_title": "Settings",
+  "set_language": "Language",
+  "set_scale": "How you usually rate",
+  "set_threshold": "Threshold for “Exact”: from this number up, you ask about it",
+  "set_vis": "When do you see the numbers?",
+  "recovered": "The saved data was damaged. You are starting fresh. A copy of the old data is still in the browser.",
+  "too_long": "No more than {max} characters fit.",
+  "table_bad": "Please check: {cells}. Only numbers from 0 to {max} are allowed. Nothing was saved.",
+  "cell": "{name} on {title}",
+  "and_more": "and {n} more",
+  "err_unexpected": "Sorry, that did not work. Your data is still there.",
+  "err_profile_name_empty": "Please enter a name.",
+  "err_profile_name_taken": "The name {name} already exists.",
+  "err_profile_name_too_long": "The name is too long. At most {max} characters.",
+  "err_profile_color_invalid": "Please pick a colour.",
+  "err_too_many_profiles": "No more than {max} people are possible.",
+  "err_profile_unknown": "This person no longer exists.",
+  "err_profile_in_use": "{name} is part of a decision and cannot be deleted.",
+  "err_setting_invalid": "This setting is not possible.",
+  "err_decision_unknown": "This decision no longer exists.",
+  "err_question_empty": "First write down what it is about.",
+  "err_question_too_long": "The question is too long. At most {max} characters.",
+  "err_proposal_title_empty": "Please write down an idea.",
+  "err_proposal_title_too_long": "The idea is too long. At most {max} characters.",
+  "err_proposal_title_taken": "“{title}” is already there.",
+  "err_description_too_long": "The text is too long. At most {max} characters.",
+  "err_proposal_unknown": "This idea no longer exists.",
+  "err_null_protected": "“Everything stays as it is” is always included.",
+  "err_not_collecting": "The ideas are fixed now.",
+  "err_not_rating": "You are still collecting ideas.",
+  "err_no_own_proposal": "Write down at least one idea.",
+  "err_too_few_present": "At least {min} people must be here. Add someone first.",
+  "err_last_person": "One person has to stay. Add someone first.",
+  "err_already_rated": "Someone has already rated. The ideas are fixed now.",
+  "err_scale_locked": "Someone has already rated. This stays as it is now.",
+  "err_visibility_locked": "Someone has already rated. This stays as it is now.",
+  "err_person_not_present": "This person is not here.",
+  "err_person_has_ratings": "{name} has already rated.",
+  "err_rating_invalid": "Only numbers from 0 to {max} are allowed.",
+  "err_not_complete": "Not everyone is done yet.",
+  "err_round_continued": "You continued this round. You can only look at it.",
+  "err_save_failed": "Saving did not work. Maybe a private window is open or the storage is full.",
+  "no_storage": "This browser does not save anything here. Maybe a private window is open.",
+  "web_note": "Everything stays in this browser on this device. If you clear the browser data, your decisions are deleted too."
+ }
+};
+</script>
+<script id="engine">
+"use strict";
+// Fachlogik, gleiche Regeln wie sk_engine.py. Ohne Zugriff auf die Seite, damit sie allein testbar ist.
+const SCALES = {quick: 2, exact: 10}, MAX = {name: 20, title: 80, question: 140, description: 300, people: 10};
+class SKError extends Error { constructor(code, details = {}) { super(code); this.code = code; this.details = details; } }
+const clone = x => JSON.parse(JSON.stringify(x));
+const len = s => [...s].length;
+const isInt = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+const INVISIBLE = /[\p{Cf}\p{Zs}\p{Mn}\u3164\u2800]/gu;
+function cleanText(t) {
+  t = String(t ?? "").replace(/\p{Cc}/gu, " ").replace(/\p{Cs}/gu, "").split(/\s+/u).filter(Boolean).join(" ");
+  return t.replace(INVISIBLE, "") ? t : "";
+}
+const keyOf = t => cleanText(t).replace(/\p{Cf}/gu, "").normalize("NFKC").toLowerCase().replace(/ß/g, "ss");
+const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => b.toString(16).padStart(2, "0")).join("");
+function now() { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 19); }
+const emptyData = () => ({schema_version: 1, settings: {language: "de", default_scale: "quick", threshold: 8,
+  default_visibility: "hidden"}, profiles: [], decisions: [], archive: []});
+
+function initials(people) {
+  const first = new Map(people.map(p => [p.id, ([...p.name.replace(INVISIBLE, "")][0] || "?").toUpperCase()]));
+  const all = [...first.values()], used = new Set(), result = {};
+  for (const p of people) {
+    const letter = first.get(p.id);
+    const rest = [...p.name].slice(1).filter(c => /[\p{L}\p{N}]/u.test(c)).map(c => letter + c.toLowerCase());
+    const options = (all.filter(l => l === letter).length > 1 ? rest : [letter])
+      .concat([..."1234567890"].map(c => [...letter][0] + c));
+    result[p.id] = options.find(o => !used.has(o.toLowerCase()));
+    used.add(result[p.id].toLowerCase());
+  }
+  return result;
+}
+
+function evaluateCore(d, people, absent, threshold, ratings, final) {
+  const limit = d.scale === "quick" ? 2 : threshold;
+  const rows = d.proposals.map(v => {
+    const values = {};
+    for (const p of people) values[p.id] = ratings[p.id]?.[v.id] ?? null;
+    const list = Object.values(values), full = list.length > 0 && !list.includes(null);
+    return {id: v.id, title: v.title, description: v.description, null: v.null, values,
+      sum: full ? list.reduce((a, b) => a + b, 0) : null, rank: null, winner: false,
+      strong: people.filter(p => values[p.id] !== null && values[p.id] >= limit).map(p => p.id)};
+  });
+  const sums = rows.map(r => r.sum).filter(s => s !== null);
+  for (const r of rows) if (r.sum !== null) {
+    r.rank = 1 + sums.filter(s => s < r.sum).length;
+    r.winner = final && r.rank === 1;
+  }
+  const names = Object.fromEntries(people.map(p => [p.id, p.name]));
+  const strong = [...rows].sort((a, b) => b.winner - a.winner).flatMap(r => r.strong.map(pid => (
+    {proposal: r.id, title: r.title, null: r.null, person: pid, name: names[pid], value: r.values[pid]})));
+  return {complete: final, scale: d.scale, threshold, people, absent, rows, strong,
+    winners: rows.filter(r => r.winner).map(r => r.id)};
+}
+
+function checkData(data) {
+  const need = c => { if (!c) throw new Error("Aufbau"); };
+  const text = s => typeof s === "string" && s.trim() !== "";
+  const date = s => need(/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(s) && !isNaN(Date.parse(s)));
+  const persons = list => { need(Array.isArray(list) && new Set(list.map(p => p.id)).size === list.length);
+    for (const p of list) need(text(p.id) && text(p.name) && /^#[0-9A-F]{6}$/.test(p.color)); };
+  const decision = (d, ids, archived) => {
+    need(text(d.id) && typeof d.question === "string" && Number.isInteger(d.round) && Object.hasOwn(SCALES, d.scale)
+      && ["hidden", "live"].includes(d.visibility));
+    date(d.created);
+    need(d.proposals.length && d.proposals.every((v, i) => text(v.id) && typeof v.title === "string"
+      && typeof v.description === "string" && v.null === (i === d.proposals.length - 1) && (v.null || text(v.title))));
+    const vids = new Set(d.proposals.map(v => v.id));
+    for (const [pid, row] of Object.entries(d.ratings)) { need(ids.has(pid));
+      for (const [vid, v] of Object.entries(row)) need(vids.has(vid) && isInt(v, 0, SCALES[d.scale])); }
+    if (archived) need(ids.size && [...ids].every(p => Object.keys(d.ratings[p]).length === vids.size));
+  };
+  need(data.schema_version === 1);
+  const s = data.settings;
+  need(["de", "en"].includes(s.language) && Object.hasOwn(SCALES, s.default_scale) && isInt(s.threshold, 1, 10)
+    && ["hidden", "live"].includes(s.default_visibility));
+  persons(data.profiles); need(data.profiles.length <= MAX.people);
+  const known = new Set(data.profiles.map(p => p.id));
+  for (const d of data.decisions) {
+    need(["collect", "rate"].includes(d.phase) && d.present.every(p => known.has(p)));
+    decision(d, new Set(d.present), false);
+  }
+  for (const a of data.archive) {
+    persons(a.people); persons(a.absent); decision(a, new Set(a.people.map(p => p.id)), true);
+    need(["done", "continued"].includes(a.status) && isInt(a.threshold, 1, 10)); date(a.closed);
+    for (const e of a.log) { date(e.date); need(typeof e.name === "string" && Number.isInteger(e.old) && Number.isInteger(e.new)); }
+  }
+}
+
+class Engine {
+  // save(data) darf werfen; dann bleibt der alte Stand erhalten.
+  constructor(data, save = () => {}, reserved = []) {
+    this.data = data || emptyData(); this.save = save; this.depth = 0; this.reserved = new Set(reserved.map(keyOf));
+  }
+  change(action) {
+    const before = clone(this.data); this.depth++;
+    try {
+      const result = action();
+      if (this.depth === 1) { try { this.save(this.data); } catch (e) { throw new SKError("save_failed"); } }
+      return result;
+    } catch (e) { this.data = before; throw e; } finally { this.depth--; }
+  }
+  // -- Einstellungen und Profile
+  settings() { return {...this.data.settings}; }
+  updateSettings(values) { this.change(() => Object.assign(this.data.settings, values)); }
+  profiles() { return clone(this.data.profiles); }
+  #profile(id) { const p = this.data.profiles.find(p => p.id === id); if (!p) throw new SKError("profile_unknown"); return p; }
+  #name(name, own) {
+    name = cleanText(name);
+    if (!name) throw new SKError("profile_name_empty");
+    if (len(name) > MAX.name) throw new SKError("profile_name_too_long", {max: MAX.name});
+    if (this.data.profiles.some(p => p.id !== own && keyOf(p.name) === keyOf(name))) throw new SKError("profile_name_taken", {name});
+    return name;
+  }
+  addProfile(name, color) { return this.change(() => {
+    name = this.#name(name);
+    if (this.data.profiles.length >= MAX.people) throw new SKError("too_many_profiles", {max: MAX.people});
+    const id = newId(); this.data.profiles.push({id, name, color}); return id; }); }
+  updateProfile(id, name, color) { this.change(() => { const p = this.#profile(id); p.name = this.#name(name, id); p.color = color; }); }
+  deleteProfile(id) { this.change(() => {
+    const p = this.#profile(id), author = d => d.proposals.some(v => v.author === id);
+    if (this.data.decisions.some(d => d.present.includes(id) || author(d))
+      || this.data.archive.some(a => a.people.some(q => q.id === id) || author(a))) throw new SKError("profile_in_use", {name: p.name});
+    this.data.profiles.splice(this.data.profiles.indexOf(p), 1); }); }
+  // -- Offene Entscheidungen
+  #decision(id, phase) {
+    const d = this.data.decisions.find(d => d.id === id);
+    if (!d) throw new SKError("decision_unknown");
+    if (phase && d.phase !== phase) throw new SKError(phase === "collect" ? "not_collecting" : "not_rating");
+    return d;
+  }
+  openDecisions() { return clone(this.data.decisions).reverse(); }
+  decision(id) { return clone(this.#decision(id)); }
+  createDecision() { return this.change(() => {
+    const s = this.data.settings, id = newId();
+    this.data.decisions.push({id, question: "", created: now(), round: 1, previous: null, phase: "collect",
+      scale: s.default_scale, visibility: s.default_visibility, present: this.data.profiles.map(p => p.id),
+      proposals: [{id: newId(), title: "", description: "", author: null, null: true}], ratings: {}});
+    return id; }); }
+  createWith(action) { return this.change(() => { const id = this.createDecision(); action(id); return id; }); }
+  deleteDecision(id) { this.change(() => { this.data.decisions.splice(this.data.decisions.indexOf(this.#decision(id)), 1); }); }
+  setQuestion(id, text) { this.change(() => {
+    text = cleanText(text);
+    if (len(text) > MAX.question) throw new SKError("question_too_long", {max: MAX.question});
+    this.#decision(id, "collect").question = text; }); }
+  setScale(id, scale) { this.change(() => { const d = this.#decision(id);
+    if (Object.keys(d.ratings).length && d.scale !== scale) throw new SKError("scale_locked"); d.scale = scale; }); }
+  setVisibility(id, v) { this.change(() => { const d = this.#decision(id);
+    if (Object.keys(d.ratings).length && d.visibility !== v) throw new SKError("visibility_locked"); d.visibility = v; }); }
+  #proposal(d, vid) { const v = d.proposals.find(v => v.id === vid); if (!v) throw new SKError("proposal_unknown"); return v; }
+  #texts(d, title, description, own) {
+    title = cleanText(title); description = cleanText(description);
+    if (!title) throw new SKError("proposal_title_empty");
+    if (len(title) > MAX.title) throw new SKError("proposal_title_too_long", {max: MAX.title});
+    if (len(description) > MAX.description) throw new SKError("description_too_long", {max: MAX.description});
+    if (this.reserved.has(keyOf(title)) || d.proposals.some(v => !v.null && v.id !== own && keyOf(v.title) === keyOf(title)))
+      throw new SKError("proposal_title_taken", {title});
+    return {title, description};
+  }
+  addProposal(id, title, description = "", author = null) { return this.change(() => {
+    const d = this.#decision(id, "collect"), v = {id: newId(), ...this.#texts(d, title, description), author, null: false};
+    if (author) this.#profile(author);
+    d.proposals.splice(-1, 0, v); return v.id; }); }
+  updateProposal(id, vid, title, description, author) { this.change(() => {
+    const d = this.#decision(id, "collect"), v = this.#proposal(d, vid);
+    if (v.null) throw new SKError("null_protected");
+    Object.assign(v, this.#texts(d, title, description, vid), {author}); }); }
+  deleteProposal(id, vid) { this.change(() => {
+    const d = this.#decision(id, "collect"), v = this.#proposal(d, vid);
+    if (v.null) throw new SKError("null_protected");
+    d.proposals.splice(d.proposals.indexOf(v), 1); }); }
+  setPresent(id, pid, present, drop = false) { this.change(() => {
+    const d = this.#decision(id), name = this.#profile(pid).name;
+    if (!present && d.present.includes(pid)) {
+      if (d.phase === "rate" && d.present.length === 1) throw new SKError("last_person");
+      if (d.ratings[pid]) { if (!drop) throw new SKError("person_has_ratings", {name}); delete d.ratings[pid]; }
+    }
+    const chosen = new Set(d.present); present ? chosen.add(pid) : chosen.delete(pid);
+    d.present = this.data.profiles.map(p => p.id).filter(p => chosen.has(p)); }); }
+  startRating(id) { this.change(() => {
+    const d = this.#decision(id, "collect");
+    if (!d.question) throw new SKError("question_empty");
+    if (d.proposals.length < 2) throw new SKError("no_own_proposal");
+    if (d.present.length < 2) throw new SKError("too_few_present", {min: 2});
+    d.phase = "rate"; }); }
+  backToCollect(id) { this.change(() => { const d = this.#decision(id, "rate");
+    if (Object.keys(d.ratings).length) throw new SKError("already_rated"); d.phase = "collect"; }); }
+  // -- Bewerten
+  rate(id, pid, vid, value) { this.change(() => {
+    const d = this.#decision(id, "rate");
+    if (!d.present.includes(pid)) throw new SKError("person_not_present");
+    this.#proposal(d, vid);
+    if (!isInt(value, 0, SCALES[d.scale])) throw new SKError("rating_invalid", {max: SCALES[d.scale]});
+    (d.ratings[pid] ||= {})[vid] = value; }); }
+  #table(d, table) {
+    const max = SCALES[d.scale], parsed = [], fields = [];
+    for (const [pid, row] of Object.entries(table)) for (const [vid, raw] of Object.entries(row)) {
+      const text = String(raw ?? "").trim();
+      if (!text) continue;
+      const value = /^[0-9]{1,3}$/.test(text) ? Number(text) : NaN;
+      isInt(value, 0, max) ? parsed.push([pid, vid, value]) : fields.push([pid, vid]);
+    }
+    if (fields.length) throw new SKError("rating_invalid", {max, fields});
+    return parsed;
+  }
+  rateMany(id, table) { this.change(() => { const d = this.#decision(id, "rate");
+    for (const [pid, vid, value] of this.#table(d, table)) this.rate(id, pid, vid, value); }); }
+  progress(id) {
+    const d = this.#decision(id), n = d.proposals.length, count = p => Object.keys(d.ratings[p] || {}).length;
+    const open = d.present.filter(p => count(p) < n);
+    return {done: d.present.filter(p => count(p) === n), open, next: open[0] ?? null,
+      rated: d.present.reduce((a, p) => a + count(p), 0), total: n * d.present.length,
+      complete: d.phase === "rate" && !open.length};
+  }
+  evaluate(id) {
+    const d = this.decision(id), complete = this.progress(id).complete, here = p => d.present.includes(p.id);
+    return evaluateCore(d, this.profiles().filter(here), this.profiles().filter(p => !here(p)), this.data.settings.threshold,
+      complete || d.visibility === "live" ? d.ratings : {}, complete);
+  }
+  // -- Archiv
+  #archived(id) { const a = this.data.archive.find(a => a.id === id); if (!a) throw new SKError("decision_unknown"); return a; }
+  archive() { return clone(this.data.archive).reverse(); }
+  archived(id) { return clone(this.#archived(id)); }
+  evaluateArchived(id) {
+    const a = this.archived(id), done = a.status === "done";
+    const r = evaluateCore(a, a.people, a.absent, a.threshold, a.ratings, done);
+    if (!done) for (const row of r.rows) row.rank = null;
+    return r;
+  }
+  #toArchive(id, status) {
+    if (!this.progress(id).complete) throw new SKError("not_complete");
+    const d = this.#decision(id), here = p => d.present.includes(p.id);
+    const names = Object.fromEntries(this.data.profiles.map(p => [p.id, p.name]));
+    this.data.archive.push({id, question: d.question, created: d.created, round: d.round, previous: d.previous,
+      scale: d.scale, visibility: d.visibility, ratings: d.ratings, status, closed: now(),
+      threshold: this.data.settings.threshold, people: this.profiles().filter(here),
+      absent: this.profiles().filter(p => !here(p)),
+      proposals: d.proposals.map(v => ({...v, author_name: names[v.author] ?? null})), log: []});
+    this.data.decisions.splice(this.data.decisions.indexOf(d), 1);
+  }
+  close(id) { this.change(() => this.#toArchive(id, "done")); return id; }
+  newRound(id) { return this.change(() => {
+    if (this.data.decisions.some(d => d.id === id)) this.#toArchive(id, "continued");
+    else if (this.#archived(id).status === "continued") throw new SKError("round_continued");
+    const old = this.#archived(id), known = new Set(this.data.profiles.map(p => p.id)), neu = newId();
+    this.data.decisions.push({id: neu, question: old.question, created: now(), round: old.round + 1, previous: id,
+      phase: "collect", scale: old.scale, visibility: old.visibility,
+      present: old.people.map(p => p.id).filter(p => known.has(p)),
+      proposals: old.proposals.map(v => ({id: newId(), title: v.title, description: v.description,
+        author: known.has(v.author) ? v.author : null, null: v.null})), ratings: {}});
+    return neu; }); }
+  correct(id, table) { return this.change(() => {
+    const a = this.#archived(id); let changes = 0;
+    if (a.status === "continued") throw new SKError("round_continued");
+    for (const [pid, vid, value] of this.#table(a, table)) {
+      const person = a.people.find(p => p.id === pid), v = this.#proposal(a, vid);
+      if (!person) throw new SKError("person_not_present");
+      const old = a.ratings[pid][vid];
+      if (old === value) continue;
+      a.ratings[pid][vid] = value; changes++;
+      a.log.push({date: now(), person: pid, name: person.name, proposal: vid, title: v.title, null: v.null, old, new: value});
+    }
+    return changes; }); }
+}
+</script>
+<script id="ui">
+"use strict";
+const COLORS = ["#2D6CDF", "#E8833A", "#2E9E5B", "#7B4FB5", "#F2B233", "#D64545", "#1E8C93", "#E58BB5", "#8B5E3C", "#4A5568"];
+const GREEN = "#2E9E5B", YELLOW = "#F2B233", RED = "#D64545", INK = "#1F1B16", KEY = "sk-familie";
+const TOUCH = matchMedia("(hover: none)").matches;
+const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+function contrast(a, b) {
+  const light = c => rgb(c).map(v => v / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+    .reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const [y, x] = [light(a), light(b)].sort((p, q) => p - q);
+  return (x + 0.05) / (y + 0.05);
+}
+const inkOn = c => contrast(INK, c) >= contrast("#FFFFFF", c) ? INK : "#FFFFFF";
+function valueColor(scale, value) {
+  let part = 2 * value / SCALES[scale];
+  const [a, b] = part <= 1 ? [GREEN, YELLOW] : [YELLOW, RED];
+  if (part > 1) part--;
+  return "#" + rgb(a).map((v, i) => Math.round(v + (rgb(b)[i] - v) * part).toString(16).padStart(2, "0")).join("").toUpperCase();
+}
+const paint = c => ({background: c, color: inkOn(c)});
+
+// Baut Elemente. Text geht immer als Text hinein, nie als HTML.
+function h(tag, props, ...children) {
+  const [name, ...classes] = tag.split("."), el = document.createElement(name || "div");
+  if (classes.length) el.className = classes.join(" ");
+  for (const [k, v] of Object.entries(props || {})) {
+    if (k === "style") Object.assign(el.style, v);
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) el.setAttribute(k, v === true ? "" : v);
+  }
+  el.append(...children.flat(9).filter(c => c != null && c !== false));
+  return el;
+}
+
+// -- Laden und Speichern: nur in diesem Browser
+let engine, seen = null, startHint = null;
+function save(data) { const text = JSON.stringify(data); localStorage.setItem(KEY, text); seen = text; }
+function load() {
+  let data = null;
+  try { seen = localStorage.getItem(KEY); } catch { startHint = "no_storage"; }
+  if (seen) try { data = JSON.parse(seen); checkData(data); } catch {
+    data = null; startHint = "recovered";
+    try { localStorage.setItem(KEY + "-defekt-" + Date.now(), seen); } catch { startHint = "no_storage"; }
+  }
+  if (!data) { data = emptyData(); if (!/^de/i.test(navigator.language || "de")) data.settings.language = "en"; }
+  engine = new Engine(data, save, Object.values(TEXTE).map(x => x.null));
+}
+
+// -- Zustand der Seite
+let view = "home", args = {}, z = {}, leave = null, dirty = null, keys = null, message = null, lastError = "", shownAt = 0;
+const lang = () => engine.data.settings.language;
+const t = (key, values = {}) => TEXTE[lang()][key].replace(/\{(\w+)\}/g, (_, k) => values[k]);
+const errorText = e => e instanceof SKError ? t("err_" + e.code, e.details) : t("err_unexpected");
+const titleOf = v => v.null ? t("null") : v.title;
+function when(iso) {
+  const [, y, m, d, time] = iso.match(/^(\d+)-(\d+)-(\d+)T(\d+:\d+)/);
+  return t("date", {day: +d, month: t("months").split(" ")[m - 1], year: y, time});
+}
+function show(name, a = {}) {
+  view = name; args = a; z = {}; message = null; shownAt = performance.now();
+  if (name !== "home" && !history.state?.inside) history.pushState({inside: true}, "");
+  render(); scrollTo(0, 0);
+}
+function go(name, a) { leaving(() => show(name, a)); }
+function leaving(action) {
+  lastError = "";
+  if (leave && !leave() || dirty && dirty()) ask((lastError + " " + t("ask_unsaved")).trim(), t("ask_unsaved_yes"), action);
+  else action();
+}
+function hint(text, bad = false) { message = text ? {text, bad} : null; drawHint(); }
+function drawHint() {
+  const box = document.getElementById("hint");
+  box.replaceChildren(...(message ? [h("div.hint" + (message.bad ? ".bad" : ""), {}, message.text)] : []));
+  if (message) box.scrollIntoView({block: "nearest"});
+}
+function attempt(action) {
+  try { action(); return true; } catch (e) {
+    if (!(e instanceof SKError)) console.error(e);
+    lastError = errorText(e); hint(lastError, true); return false;
+  }
+}
+function ask(text, yes, action, danger = true) {
+  const before = document.activeElement, box = document.getElementById("over");
+  const app = document.getElementById("app");
+  const close = () => { box.replaceChildren(); app.inert = false; before?.focus?.({preventScroll: true}); };
+  const cancel = h("button", {type: "button", onclick: close}, t("cancel"));
+  app.inert = true;
+  box.replaceChildren(h("div.over", {role: "dialog", "aria-modal": "true", "aria-label": text,
+    onkeydown: e => e.key === "Escape" && close()},
+    h("div.card", {}, h("p.t.b", {}, text), h("div.row", {style: {justifyContent: "flex-end", marginTop: "24px"}}, cancel,
+      h("button" + (danger ? ".danger" : ".primary"), {type: "button", onclick: () => { close(); action(); }}, yes)))));
+  cancel.focus();
+}
+
+// -- Bausteine
+function btn(label, action, kind = "", props = {}) {
+  return h("button" + (kind && "." + kind), {type: "button", ...props, onclick: e => {
+    if (e.detail && performance.now() - shownAt < 300) return;    // Doppeltipp trifft nicht die nächste Ansicht
+    action();
+  }}, label);
+}
+const avatar = (p, letters, cls = "") => h("span.av" + cls, {style: paint(p.color), "aria-hidden": "true"}, letters);
+const heading = text => h("h1", {}, text);
+function field(key, start, max, props = {}) {
+  z[key] ??= start ?? "";
+  const {enter, ...rest} = props;
+  const el = h("input", {type: "text", maxlength: max, autocomplete: "off", "data-key": key, enterkeyhint: "done", ...rest,
+    oninput: () => { z[key] = el.value; },
+    onkeydown: e => { if (e.key === "Enter" && !e.isComposing && enter) { e.preventDefault(); enter(el); } }});
+  el.value = z[key];
+  return el;
+}
+const segments = (options, current, choose) => h("div.flow", {}, options.map(([value, label]) =>
+  btn(label, () => choose(value), value === current ? "on" : "", {"aria-pressed": String(value === current)})));
+const scales = () => [["quick", t("scale_quick")], ["exact", t("scale_exact")]];
+const visibilities = () => [["hidden", t("vis_hidden")], ["live", t("vis_live")]];
+function personButtons(people, here, choose) {
+  const letters = initials(engine.profiles());
+  return h("div.flow", {}, people.map(p => {
+    const on = here.includes(p.id);
+    return btn([avatar(p, letters[p.id], on ? "" : ".off"), h("span", {}, p.name, h("small", {}, (on ? "✓ " : "") + t(on ? "is_here" : "not_here")))],
+      () => choose(p.id), "person" + (on ? "" : ".off"), {"aria-pressed": String(on)});
+  }));
+}
+function stepper(active, did, who) {
+  const box = h("div.status", {}, h("div.steps", {}, [1, 2, 3].map(i => h(i === active ? "b" : "span", {}, t("step" + i)))));
+  if (!did) return [box, h("p", {}, t("status_collect") + " " + t("ideas_rule"))];
+  const pr = engine.progress(did), people = Object.fromEntries(engine.profiles().map(p => [p.id, p]));
+  const letters = initials(engine.profiles());
+  const group = (key, ids) => ids.length && h("span", {}, t(key), ids.map(id => h("span", {title: people[id].name}, avatar(people[id], letters[id]))));
+  box.append(...[group("st_done", pr.done), who && group("st_turn", [who]), group("st_open", pr.open.filter(p => p !== who)),
+    h("span.n", {}, t("rated", {x: pr.rated, y: pr.total}))].filter(Boolean));
+  return box;
+}
+const openDecision = did => {
+  const d = engine.decision(did);
+  show(d.phase === "collect" ? "collect" : engine.progress(did).complete ? "result" : "hub", {did});
+};
+
+function render() {
+  const active = document.activeElement?.dataset?.key, at = document.activeElement?.selectionStart;
+  leave = dirty = keys = null;
+  document.documentElement.lang = lang();
+  if (view === "home" && engine.profiles().length < 2) view = "family";
+  const {page, footer = [], focus} = VIEWS[view](args);
+  const tab = {archive: "archive", archived: "archive", correct: "archive", family: "family", settings: "settings"}[view] || "home";
+  document.getElementById("nav").replaceChildren(...["home", "archive", "family", "settings"].map(name =>
+    btn(t("nav_" + name), () => go(name), tab === name ? "on" : "", {"aria-current": tab === name ? "page" : null})),
+    h("span.gap"), ...["de", "en"].map(code => btn(code.toUpperCase(), () => setLanguage(code), lang() === code ? "lang.on" : "lang",
+      {"aria-label": code === "de" ? "Deutsch" : "English", "aria-pressed": String(lang() === code)})));
+  document.getElementById("nav").className = engine.profiles().length < 2 ? "first" : "";
+  document.getElementById("page").replaceChildren(...[page].flat(9).filter(Boolean));
+  document.getElementById("footer").replaceChildren(...[footer].flat(9).filter(Boolean));
+  drawHint();
+  const key = active || (!TOUCH && focus), el = key && [...document.querySelectorAll("[data-key]")].find(e => e.dataset.key === key);
+  if (el) { el.focus({preventScroll: true}); if (active && at != null) try { el.setSelectionRange(at, at); } catch {} }
+}
+function setLanguage(code) { if (attempt(() => engine.updateSettings({language: code}))) { message = null; render(); } }
+const focusKey = key => [...document.querySelectorAll("[data-key]")].find(e => e.dataset.key === key)?.focus();
+
+// -- Ansichten: liefern Seite, Fußzeile und das Feld für den Cursor
+const VIEWS = {
+  home() {
+    const list = engine.openDecisions();
+    return {page: [heading(t("home_title")), btn(t("new_decision"), () => show("collect"), "primary.huge"),
+      h("p", {style: {marginTop: "24px"}, class: list.length ? "t b" : "m"}, t(list.length ? "home_open" : "home_empty")),
+      list.map(d => {
+        const pr = engine.progress(d.id), question = d.question || t("no_question");
+        const state = d.phase === "collect" ? t("phase_collect") : pr.complete ? t("phase_result") : t("phase_rate", {x: pr.rated, y: pr.total});
+        return h("div.card.row", {}, h("div.grow", {}, h("div.t.b", {}, question),
+          h("div.m", {}, (d.round > 1 ? t("round", {n: d.round}) + " · " : "") + state)),
+          btn(t("delete"), () => ask(t("ask_delete", {question}), t("delete"), () => attempt(() => engine.deleteDecision(d.id)) && render()), "danger"),
+          btn(t("continue"), () => openDecision(d.id), "primary"));
+      })]};
+  },
+
+  collect() {
+    const d = args.did ? engine.decision(args.did) : null, people = engine.profiles(), settings = engine.settings();
+    const names = Object.fromEntries(people.map(p => [p.id, p.name]));
+    // Die Entscheidung entsteht erst mit der ersten gültigen Eingabe.
+    const change = action => attempt(() => { args.did ? action(args.did) : args.did = engine.createWith(action); });
+    const saveQuestion = () => {
+      const text = cleanText(z.question);
+      if (!args.did && !text || args.did && engine.decision(args.did).question === text) return true;
+      return change(id => engine.setQuestion(id, text));
+    };
+    const addIdea = () => {
+      if (!saveQuestion()) return false;
+      if (!change(id => engine.addProposal(id, z.title, z.desc, z.author || null))) { focusKey("title"); return false; }
+      z.title = z.desc = ""; z.author = null; message = null; render(); focusKey("title"); return true;
+    };
+    const saveIdea = () => {
+      if (!attempt(() => engine.updateProposal(args.did, z.edit, z.e_title, z.e_desc, z.e_author || null))) return false;
+      z.edit = null; message = null; render(); return true;
+    };
+    const cancelEdit = () => { z.edit = null; message = null; render(); };
+    leave = () => saveQuestion() && (!z.edit || saveIdea()) && (!cleanText(z.title) || addIdea());
+    dirty = () => Boolean(cleanText(z.desc));
+    const authors = [[null, t("everyone")], ...people.map(p => [p.id, p.name])];
+    const labelled = (key, el) => h("label", {}, t(key), el);
+    const question = field("question", d?.question, MAX.question, {"aria-label": t("question_label"), onblur: saveQuestion,
+      enter: () => saveQuestion() && focusKey("title")});
+    const title = field("title", "", MAX.title, {"aria-label": t("ideas_label"), enter: addIdea});
+    const ideas = d ? d.proposals.slice(0, -1).reverse() : [];
+    const editor = () => h("div.card", {onkeydown: e => e.key === "Escape" && cancelEdit()},
+      labelled("edit_title", field("e_title", "", MAX.title, {enter: saveIdea})),
+      labelled("edit_desc", field("e_desc", "", MAX.description, {enter: saveIdea, class: "small"})),
+      h("label", {}, t("edit_author")), segments(authors, z.e_author ?? null, v => { z.e_author = v; render(); }),
+      h("div.row", {style: {justifyContent: "flex-end", marginTop: "10px"}}, btn(t("cancel"), cancelEdit), btn(t("save"), saveIdea, "primary")));
+    const options = () => h("div.card", {}, labelled("next_desc", field("desc", "", MAX.description, {class: "small"})),
+      h("label", {}, t("next_author")), segments(authors, z.author ?? null, v => { z.author = v; render(); }),
+      h("label", {}, t("scale_label")), segments(scales(), d?.scale ?? settings.default_scale, v => change(id => engine.setScale(id, v)) && render()),
+      h("label", {}, t("vis_label")), segments(visibilities(), d?.visibility ?? settings.default_visibility,
+        v => change(id => engine.setVisibility(id, v)) && render()));
+    const here = d ? d.present : people.map(p => p.id);
+    const start = () => {
+      if (!leave()) return;
+      if (!cleanText(z.question)) { hint(t("err_question_empty"), true); focusKey("question"); return; }
+      if (attempt(() => engine.startRating(args.did))) show("hub", {did: args.did});
+      else if (!engine.decision(args.did).proposals[1]) focusKey("title");
+    };
+    return {focus: d?.question ? "title" : "question", page: [stepper(1), h("div.collect", {}, h("div", {},
+      d?.previous && h("div.row", {}, h("b", {}, t("round", {n: d.round})),
+        btn(t("see_previous"), () => go("archived", {aid: d.previous, origin: args.did}))),
+      h("label", {}, t("question_label")), question, h("label", {}, t("ideas_label")),
+      h("div.row", {style: {flexWrap: "nowrap", marginBottom: "10px"}}, title, btn(t("add"), addIdea, "primary")),
+      ideas.length > 5 && h("p.b", {}, "→ " + t("ideas_many")),
+      ideas.map(v => v.id === z.edit ? editor() : h("div.card.row", {}, h("div.grow", {}, h("div.t", {}, v.title),
+        (v.author || v.description) && h("div.m", {}, [v.author && t("by", {name: names[v.author]}), v.description].filter(Boolean).join(" · "))),
+        btn(t("edit"), () => {
+          if (z.edit && !saveIdea()) return;
+          Object.assign(z, {edit: v.id, e_title: v.title, e_desc: v.description, e_author: v.author}); render(); focusKey("e_title");
+        }), btn(t("delete"), () => attempt(() => engine.deleteProposal(args.did, v.id)) && render(), "danger"))),
+      h("div.card", {style: {background: "#F7F0E0"}}, h("div.t", {}, t("null")), h("div.m", {}, t("null_note"))),
+      btn(z.options ? t("less") + " ▴" : t("more") + " ▾", () => { z.options = !z.options; render(); }, "", {"aria-expanded": String(!!z.options)}),
+      z.options && h("div", {style: {marginTop: "10px"}}, options())),
+      h("div.card", {}, h("b", {}, t("present_label")), h("p.m", {style: {marginBottom: "8px"}}, t("present_help")),
+        personButtons(people, here, pid => change(id => engine.setPresent(id, pid, !here.includes(pid))) && render())))],
+      footer: btn(t("start"), start, "primary.big")};
+  },
+
+  hub({did, who}) {
+    const d = engine.decision(did), pr = engine.progress(did), people = Object.fromEntries(engine.profiles().map(p => [p.id, p]));
+    const letters = initials(engine.profiles()), live = d.visibility === "live";
+    who = who || pr.open.find(p => d.ratings[p]) || pr.next;      // wer angefangen hat, macht weiter
+    const name = who && people[who].name, table = () => show("table", {did});
+    return {page: [stepper(2, did, who), h("div.c", {}, h("p.t", {}, d.question), who ? [avatar(people[who], letters[who], ".xl"),
+        h("h1", {}, t(pr.done.includes(who) ? "turn_done" : "turn", {name})), !live && h("p.m", {}, t("look_away")),
+        h("p", {style: {margin: "14px 0 24px"}}, btn(t("i_am", {name}), () => begin(did, who), "primary.big"))]
+      : [h("h1", {}, t("all_done")), h("p", {style: {margin: "14px 0 24px"}}, btn(t("to_result"), () => show("result", {did}), "primary.big"))]),
+      h("p.b", {}, t(who ? "someone_else" : "change_who")),
+      h("div.flow", {}, d.present.filter(p => p !== who).map(p => { const done = pr.done.includes(p);
+        return btn([avatar(people[p], letters[p]), h("span", {}, people[p].name, h("small", {}, (done ? "✓ " : "") + t(done ? "is_done" : "is_open")))],
+          () => show("hub", {did, who: p}), "person"); })),
+      live && pr.rated > 0 && h("div.card", {style: {marginTop: "14px"}}, h("h2", {}, t("live_title")), matrix(engine.evaluate(did)))],
+      footer: [btn(t("enter_all"), live ? table : () => ask(t("ask_table"), t("ask_table_yes"), table, false)),
+        btn(t("who_is_here"), () => show("people", {did})),
+        !Object.keys(d.ratings).length && btn(t("back_to_ideas"), () => attempt(() => engine.backToCollect(did)) && openDecision(did)), h("span.gap")]};
+  },
+
+  rate({did, pid, vid}) {
+    const d = engine.decision(did), own = d.ratings[pid] || {}, ids = d.proposals.map(v => v.id), i = ids.indexOf(vid);
+    const idea = d.proposals[i], before = own[vid], quick = d.scale === "quick", person = engine.profiles().find(p => p.id === pid);
+    const rate = value => attempt(() => engine.rate(did, pid, vid, value)) && begin(did, pid, vid);
+    const cls = v => v === before || v === z.choice ? "chosen" : "";
+    keys = e => {
+      if (quick) { if (/^[012]$/.test(e.key)) rate(+e.key); return; }
+      if (/^[0-9]$/.test(e.key)) { z.choice = z.choice === 1 && e.key === "0" ? 10 : +e.key; document.activeElement?.blur?.(); render(); }
+      else if (e.key === "Enter" && z.choice != null && document.activeElement?.tagName !== "BUTTON") { e.preventDefault(); rate(z.choice); }
+    };
+    let help = t(quick ? "quick_help" : "exact_help");
+    if (TOUCH) help = help.split(/(?<=\.) /)[0];
+    const back = () => Object.keys(own).length === ids.length ? show("review", {did, pid})
+      : i ? show("rate", {did, pid, vid: ids[i - 1]}) : show("hub", {did, who: pid});
+    return {page: [stepper(2, did, pid), h("div.row", {}, avatar(person, initials(engine.profiles())[pid]), h("b.grow", {}, person.name),
+        h("span.m", {}, t("idea_n", {i: i + 1, n: ids.length}))),
+      h("div.c", {}, h("p.t.m", {}, t("how_much")), h("h1", {}, titleOf(idea)), idea.description && h("p.m", {}, idea.description)),
+      quick ? h("div.quick", {}, [0, 1, 2].map(v => btn([h("span.num", {}, v),
+          h("span", {}, v ? Array.from({length: v}, () => h("span.stone")) : t("no_stone")), h("span", {}, t("q" + v))], () => rate(v), cls(v),
+          {style: paint(valueColor("quick", v))})))
+        : [h("div.exact", {}, Array.from({length: 11}, (_, v) => btn(v, () => rate(v), cls(v), {style: paint(valueColor("exact", v))}))),
+          h("div.row.b", {style: {justifyContent: "space-between"}}, h("span", {}, t("e0")), h("span", {}, t("e10")))],
+      h("p.m.c", {}, (before != null ? t("so_far", {v: before}) + "   " : "") + help)],
+      footer: [btn("← " + t("back"), back), h("span.gap")]};
+  },
+
+  review({did, pid}) {
+    const d = engine.decision(did), own = d.ratings[pid], person = engine.profiles().find(p => p.id === pid);
+    return {page: [stepper(2, did, pid), heading(t("review", {name: person.name})), d.proposals.map(v => h("div.card.row", {},
+      h("div.grow.t", {}, titleOf(v)), d.scale === "quick" && h("span", {}, t("q" + own[v.id])), chip(d.scale, own[v.id]),
+      btn(t("edit"), () => show("rate", {did, pid, vid: v.id}))))], footer: btn(t("done"), () => openDecision(did), "primary.big")};
+  },
+
+  people({did}) {
+    const d = engine.decision(did), people = engine.profiles();
+    const change = (pid, drop) => attempt(() => engine.setPresent(did, pid, !d.present.includes(pid), drop)) && (message = null, render());
+    return {page: [stepper(2, did), heading(t("who_is_here")), h("p.m", {style: {marginBottom: "12px"}}, t("people_help")),
+      personButtons(people, d.present, pid => d.ratings[pid] && d.present.length > 1
+        ? ask(t("ask_leave", {name: people.find(p => p.id === pid).name}), t("ask_leave_yes"), () => change(pid, true)) : change(pid, false))],
+      footer: btn(t("continue"), () => openDecision(did), "primary.big")};
+  },
+
+  table({did}) {
+    const d = engine.decision(did), people = engine.profiles().filter(p => d.present.includes(p.id));
+    const form = numberTable(d, people, initials(engine.profiles()), table => { engine.rateMany(did, table); openDecision(did); hint(t("saved")); },
+      () => engine.progress(did).complete ? show("hub", {did}) : openDecision(did));
+    return {...form, page: [stepper(2, did), heading(t("table_title")), form.page]};
+  },
+
+  correct({aid}) {
+    const a = engine.archived(aid);
+    const form = numberTable(a, a.people, initials([...a.people, ...a.absent]), table => {
+      const n = engine.correct(aid, table); show("archived", {aid}); hint(t(n ? "corrected" : "nothing_changed")); }, () => show("archived", {aid}));
+    return {...form, page: [heading(t("correct_title")), form.page]};
+  },
+
+  result({did}) {
+    return {page: [stepper(3, did), resultBody(engine.decision(did).question, engine.evaluate(did))],
+      footer: [btn(t("change_rating"), () => show("hub", {did})), h("span.gap"), btn(t("improve"), () => improve(did)),
+        btn(t("accept"), () => { if (attempt(() => engine.close(did))) { show("archived", {aid: did}); hint(t("saved_archive")); } }, "go")]};
+  },
+
+  archive({page = 0}) {
+    const all = engine.archive(), size = 20;
+    return {page: [heading(t("archive_title")), !all.length && h("p.m", {}, t("archive_empty")), all.slice(page * size, (page + 1) * size).map(a =>
+      h("div.card.row", {}, h("div.grow", {}, h("div.t.b", {}, a.question), h("div.t", {}, a.status === "continued" ? t("continued")
+        : t("result_was", {titles: engine.evaluateArchived(a.id).rows.filter(r => r.winner).map(titleOf).join(" / ")})), h("div.m", {}, closed(a))),
+        btn(t("show"), () => show("archived", {aid: a.id, page}), "primary"))),
+      h("div.row", {}, page > 0 && btn(t("newer_entries"), () => show("archive", {page: page - 1})), h("span.grow"),
+        all.length > (page + 1) * size && btn(t("more_entries"), () => show("archive", {page: page + 1})))]};
+  },
+
+  archived({aid, origin, page}) {
+    const a = engine.archived(aid), done = a.status === "done";
+    return {page: [h("div.row", {style: {marginBottom: "8px"}}, h("span.m.grow", {}, closed(a)),
+        a.previous && btn(t("see_previous"), () => show("archived", {aid: a.previous, origin}))),
+      !done && [h("h2", {}, a.question), h("p", {style: {marginBottom: "12px"}}, t("continued_note"))], resultBody(a.question, engine.evaluateArchived(aid)),
+      a.log.length > 0 && h("div.card", {style: {marginTop: "10px"}}, h("h2", {}, t("log_title")), a.log.map(e => h("p", {},
+        t("log_line", {date: when(e.date), name: e.name, title: titleOf(e), old: e.old, new: e.new}))))],
+      footer: [btn("← " + t("back"), () => origin ? openDecision(origin) : show("archive", {page})), h("span.gap"),
+        done && btn(t("correct"), () => show("correct", {aid})), done && btn(t("improve"), () => improve(aid))]};
+  },
+
+  family() {
+    const people = engine.profiles(), letters = initials(people), edit = z.edit;
+    const owners = Object.fromEntries(people.filter(p => p.id !== edit).map(p => [p.color, p]));
+    if (!z.color || owners[z.color]) z.color = COLORS.find(c => !owners[c]) || COLORS[0];
+    const saved = people.find(p => p.id === edit)?.name || "";
+    dirty = () => cleanText(z.name) !== saved;
+    const store = () => {
+      if (attempt(() => edit ? engine.updateProfile(edit, z.name, z.color) : engine.addProfile(z.name, z.color))) { show("family"); focusKey("name"); }
+      else focusKey("name");
+    };
+    return {focus: "name", page: [heading(t(people.length >= 2 ? "family_title" : "family_first")), people.length < 2 && h("p.m", {}, t("family_need")),
+      people.length >= MAX.people && !edit ? h("p", {style: {marginBottom: "12px"}}, t("err_too_many_profiles", {max: MAX.people}))
+      : h("div.card", {}, h("label", {}, t("name_label")), h("div.row", {}, h("div.grow", {}, field("name", "", MAX.name, {enter: store, "aria-label": t("name_label")})),
+          edit && btn(t("cancel"), () => show("family")), btn(t(edit ? "save" : "add"), store, "primary")),
+        h("label", {}, t("color_label")), h("div.flow", {}, COLORS.map((c, i) => btn(owners[c] ? letters[owners[c].id] : c === z.color ? "✓" : "",
+          () => { if (owners[c]) hint(t("color_taken", {name: owners[c].name}), true); else { z.color = c; message = null; render(); } },
+          "sw" + (owners[c] ? ".taken" : c === z.color ? ".sel" : ""), {style: paint(c), "aria-label": t("color_label") + " " + (i + 1),
+            "aria-pressed": String(c === z.color)})))),
+      people.map(p => h("div.card.row", {}, avatar(p, letters[p.id]), h("span.grow.t", {}, p.name),
+        btn(t("edit"), () => leaving(() => { show("family"); Object.assign(z, {edit: p.id, name: p.name, color: p.color}); render(); focusKey("name"); })),
+        btn(t("delete"), () => ask(t("ask_person", {name: p.name}), t("delete"), () => attempt(() => engine.deleteProfile(p.id)) && show("family")), "danger")))],
+      footer: people.length >= 2 && !edit && btn(t("continue"), () => go("home"), "primary.big")};
+  },
+
+  settings() {
+    const s = engine.settings(), set = key => v => attempt(() => engine.updateSettings({[key]: v})) && (message = null, render());
+    const box = (label, options, key) => h("div.card", {}, h("p.b", {}, t(label)), segments(options, s[key], set(key)));
+    return {page: [heading(t("set_title")), box("set_scale", scales(), "default_scale"), box("set_vis", visibilities(), "default_visibility"),
+      box("set_threshold", Array.from({length: 10}, (_, i) => [i + 1, i + 1]), "threshold"),
+      box("set_language", [["de", "Deutsch"], ["en", "English"]], "language"), h("p.m", {}, t("web_note"))]};
+  },
+};
+const closed = a => (a.round > 1 ? t("round", {n: a.round}) + " · " : "") + when(a.closed);
+const chip = (scale, v) => h("span.stone", {style: {...paint(valueColor(scale, v)), borderRadius: "6px"}}, v);
+function begin(did, pid, after) {
+  const d = engine.decision(did), own = d.ratings[pid] || {}, ids = d.proposals.map(v => v.id), start = after ? ids.indexOf(after) + 1 : 0;
+  const vid = [...ids.slice(start), ...ids.slice(0, start)].find(v => own[v] == null);
+  vid ? show("rate", {did, pid, vid}) : show("review", {did, pid});
+}
+function improve(id) { let neu; if (attempt(() => { neu = engine.newRound(id); })) show("collect", {did: neu}); }
+
+function numberTable(d, people, letters, store, back) {
+  const max = SCALES[d.scale], start = {}, cells = {}, order = [];
+  const rows = d.proposals.map(v => h("tr", {}, h("td.t", {}, titleOf(v)), people.map(p => {
+    const key = p.id + "/" + v.id, value = d.ratings[p.id]?.[v.id];
+    start[key] = value == null ? "" : String(value);
+    order.push(key);
+    cells[key] = field(key, start[key], 6, {inputmode: "numeric", "aria-label": t("cell", {name: p.name, title: titleOf(v)}),
+      onfocus: e => e.target.select(), enter: () => focusKey(order[order.indexOf(key) + 1] || order[0])});
+    return h("td", {}, cells[key]);
+  })));
+  dirty = () => order.some(k => z[k].trim() !== start[k]);
+  const submit = () => {
+    const table = {};
+    for (const k of order) { const [p, v] = k.split("/"); (table[p] ||= {})[v] = z[k]; cells[k].classList.remove("bad"); }
+    try { store(table); } catch (e) {
+      const bad = e.details?.fields;
+      if (!bad) { if (!(e instanceof SKError)) console.error(e); hint(errorText(e), true); return; }
+      const text = bad.slice(0, 3).map(([p, v]) => t("cell", {name: people.find(q => q.id === p).name, title: titleOf(d.proposals.find(q => q.id === v))})).join(", ");
+      hint(t("table_bad", {cells: text + (bad.length > 3 ? " " + t("and_more", {n: bad.length - 3}) : ""), max}), true);
+      for (const [p, v] of bad) cells[p + "/" + v].classList.add("bad");
+      focusKey(bad[0].join("/"));
+    }
+  };
+  return {focus: order[0], page: [h("p.m", {style: {marginBottom: "10px"}}, t("table_help", {max})), h("div.card.scroll", {}, h("table", {},
+    h("tr", {}, h("th"), people.map(p => h("th", {scope: "col"}, avatar(p, letters[p.id]), h("div", {}, p.name)))), rows))],
+    footer: [btn("← " + t("back"), () => leaving(back)), h("span.gap"), btn(t("save"), submit, "primary")]};
+}
+function matrix(r) {
+  const letters = initials([...r.people, ...r.absent]);
+  return [h("div.scroll", {}, h("table", {}, h("tr", {}, h("th"), r.people.map(p => h("th", {scope: "col"}, avatar(p, letters[p.id]), h("div", {}, p.name))),
+      h("th.b", {}, t("sum")), h("th.b", {}, t("rank"))),
+    r.rows.map(row => h("tr", {}, h("td.t" + (row.winner ? ".b" : ""), {}, titleOf(row)), r.people.map(p => { const v = row.values[p.id];
+      return h("td.v", {style: v == null ? {background: "#F4EDDD"} : paint(valueColor(r.scale, v))}, v ?? "…"); }),
+      h("td.s", {}, row.sum ?? "–"), h("td.s", {}, row.rank ?? "–"))))),
+    r.absent.map(p => h("div.row", {style: {marginTop: "6px"}}, avatar(p, letters[p.id]), h("b", {}, p.name), h("span.m", {}, t("not_voted"))))];
+}
+function resultBody(question, r) {
+  const winners = r.rows.filter(x => x.winner), quick = r.scale === "quick", letters = initials([...r.people, ...r.absent]);
+  const rows = [...r.rows].sort((a, b) => a.sum - b.sum), most = Math.max(1, rows.at(-1).sum);
+  const heap = row => {                   // höchstens drei Lagen; jeder Stein trägt Farbe und Kürzel
+    const stones = r.people.flatMap(p => Array.from({length: row.values[p.id]}, () => h("span.stone", {style: paint(p.color)}, letters[p.id])));
+    let base = 1;
+    while (base + Math.max(0, base - 1) + Math.max(0, base - 2) < stones.length) base++;
+    return h("div.heap", {}, [stones.slice(0, base), stones.slice(base, 2 * base - 1), stones.slice(2 * base - 1)].filter(l => l.length).map(l => h("div", {}, l)));
+  };
+  const bar = row => { const parts = r.people.filter(p => row.values[p.id]);
+    return h("div", {}, h("div.bar", {style: {width: 100 * row.sum / most + "%"}}, parts.map(p => h("i", {style: {background: p.color, flex: row.values[p.id] + " 0 0"}}))),
+      h("small", {}, parts.map(p => letters[p.id] + "\u00a0" + row.values[p.id]).join(" · "))); };
+  return [winners.length === 1 && h("div.win", {}, h("p.t", {}, question), h("div.big", {}, titleOf(winners[0])),
+      h("p", {}, winners[0].null ? t("null_line") : t("winner_line", {title: winners[0].title}))),
+    winners.length > 1 && [h("p.t.c", {}, question), h("p.b.c", {}, t("tie_line")), h("div.wins", {}, winners.map(w => h("div.win", {}, titleOf(w))))],
+    h("div.card", {}, h("h2", {}, t(r.complete ? quick ? "heap_line" : "bar_line" : "heaps_plain")), h("p.m", {}, t(quick ? "heap_help" : "bar_help")),
+      rows.map(row => h("div.pile", {}, h("div.t" + (row.winner ? ".b" : ""), {}, titleOf(row),
+        row.winner && h("div", {style: {color: "#1D6B3C", fontSize: ".7em"}}, "✓ " + t("wins"))),
+        row.sum === 0 ? h("span.m", {}, t("nobody")) : quick ? h("div", {}, heap(row)) : bar(row), h("div.sum", {}, row.sum))),
+      h("div.flow", {style: {marginTop: "8px"}}, r.people.map(p => h("span.row", {style: {gap: "5px"}}, avatar(p, letters[p.id]), p.name)))),
+    winners.length > 0 && h("div.card", {}, h("h2", {}, t("ask_title")), r.strong.length ? r.strong.map(s =>
+      h("p.ask", {}, t(s.null ? "ask_null" : "ask_line", {name: s.name, title: titleOf(s)}))) : h("p", {}, t("ask_none")),
+      !quick && h("p.m", {}, t("ask_from", {n: r.threshold}))),
+    btn(t("all_ratings") + (z.matrix ? " ▴" : " ▾"), () => { z.matrix = !z.matrix; render(); }, "", {"aria-expanded": String(!!z.matrix)}),
+    z.matrix && h("div.card", {style: {marginTop: "10px"}}, matrix(r))];
+}
+
+addEventListener("keydown", e => {
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || !keys || document.activeElement?.tagName === "INPUT"
+    || document.querySelector(".over")) return;
+  keys(e);
+});
+addEventListener("popstate", () => { if (view !== "home") go("home"); });    // „Zurück“ im Browser führt zur Übersicht
+addEventListener("beforeunload", e => { if (dirty && dirty() || leave && !leave()) e.preventDefault(); });
+addEventListener("storage", e => {        // in einem anderen Tab geändert: neuen Stand übernehmen, nicht überschreiben
+  if ((e.key === KEY || e.key === null) && localStorage.getItem(KEY) !== seen) { load(); show("home"); }
+});
+load();
+show("home");
+if (startHint) hint(t(startHint), true);
+</script>
+</body>
+</html>

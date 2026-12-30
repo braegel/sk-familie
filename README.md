@@ -12,6 +12,15 @@ wenigsten stört, gewinnt. Kein Netz, kein Konto, nur die Python-Standardbibliot
 |---|---|
 | ![Bewerten](screenshots/bewertung.png) | ![Ergebnis](screenshots/ergebnis.png) |
 
+## Im Browser, ohne Installation
+
+**[braegel.github.io/sk-familie](https://braegel.github.io/sk-familie/)** läuft auf Computer, Tablet und Handy.
+Es ist eine einzige Datei, [docs/index.html](docs/index.html): Man kann sie auch herunterladen und ohne Internet öffnen.
+
+Alles bleibt in dem Browser, in dem ihr es eingebt; die Seite sendet nichts. Wer die Browserdaten löscht, löscht
+auch die Entscheidungen. Safari räumt sie von selbst weg, wenn man die Seite etwa eine Woche lang nicht benutzt.
+Browser und Programm haben getrennte Daten.
+
 ## Fertige Programme
 
 Unter [Releases](../../releases/latest) herunterladen. Python ist dafür nicht nötig.
@@ -85,6 +94,9 @@ Die GUI-Tests öffnen echte Fenster. Währenddessen nicht tippen. Ohne Bildschir
 
 Bei jedem Push laufen die Tests auf macOS, Windows und Linux (GitHub Actions) und die Programme
 werden gebaut. Ein Tag wie `v1.0.0` veröffentlicht sie als Release.
+
+`python3 -m unittest test_web` prüft, ob die HTML-Version gleich rechnet und dieselben Texte zeigt wie die App
+(braucht Node).
 
 Aufbau: `sk_engine.py` enthält Fachlogik und Daten, `sk_app.py` die Oberfläche und alle Texte.
 
