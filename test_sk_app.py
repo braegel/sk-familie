@@ -817,3 +817,23 @@ class RobustheitTests(Bedienung):
 
     def test_jeder_fehlercode_laesst_sich_anzeigen(self):
         self.app.error_text(sk_app.SKError("setting_invalid", key="x"))
+
+    def test_halber_name_und_halbe_beschreibung_fragen_nach(self):
+        self.klick("Familie")
+        self.tippen("Lena", enter=False)
+        self.klick("Archiv")
+        self.assertIn("noch nicht gespeichert", self.text())
+        self.klick("Abbrechen")
+        self.assertEqual(self.app.name_field.get(), "Lena")
+        self.klick("Weiter")
+        self.klick("Ja, verwerfen")
+        self.klick("Neue Entscheidung")
+        self.klick("Mehr Optionen ▾")
+        self.app.z["desc"] = "Nur Beschreibung"
+        self.klick("Archiv")
+        self.assertIn("noch nicht gespeichert", self.text())
+        self.klick("Ja, verwerfen")
+        self.klick("Familie")
+        self.klick("Ändern", 0)
+        self.klick("Archiv")
+        self.assertIsNone(self.app.overlay, "Ohne Änderung keine Rückfrage")

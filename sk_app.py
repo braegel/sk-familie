@@ -1104,6 +1104,7 @@ class App:
         for field in (self.question_field, self.idea_field):
             field.bind("<KP_Enter>", lambda e, f=field: f.event_generate("<Return>"))
         self.leave = self.save_all
+        self.dirty = lambda: bool(clean_text(self.z.get("desc")))    # Beschreibung ohne Idee
         self.draw_ideas()
         self.draw_options()
         self.draw_present()
@@ -1877,11 +1878,13 @@ class App:
         for person in people:
             self.person_card(person, letters[person["id"]])
         if len(people) >= 2 and not edit:
-            Btn(self.footer, self.t("continue"), lambda: self.show(self.v_home), kind="primary", size=22,
+            Btn(self.footer, self.t("continue"), lambda: self.go(self.v_home), kind="primary", size=22,
                 height=68, width=420).pack(pady=(8, 14))
 
     def person_form(self, edit, owners, letters):
         z = self.z
+        saved = {p["id"]: p["name"] for p in self.store.profiles()}.get(edit, "")
+        self.dirty = lambda: clean_text(z["name"]) != saved
         form = self.card(self.page)
         Txt(form, self.t("name_label"), 14, True).pack(fill="x")
         row = tk.Frame(form, bg=CARD)
