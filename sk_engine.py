@@ -80,7 +80,12 @@ class SKError(Exception):
         self.details = details
 
 
-def _clean(text):
+def _visible(char):
+    """Falsch für unsichtbare Zeichen, auch für die Leerzeichen-Buchstaben U+3164 und U+2800."""
+    return unicodedata.category(char) not in ("Cf", "Zs", "Mn") and char not in "\u3164\u2800"
+
+
+def clean_text(text):
     """Entfernt Steuerzeichen und überflüssige Leerräume.
 
     Unsichtbare Formatzeichen bleiben erhalten (Emojis brauchen sie), ein Text
@@ -89,14 +94,15 @@ def _clean(text):
     text = str(text or "").encode("utf-8", "ignore").decode("utf-8")
     text = "".join(" " if unicodedata.category(c) == "Cc" else c for c in text)
     text = " ".join(text.split())
-    if all(unicodedata.category(c) in ("Cf", "Zs", "Mn") for c in text):
+    if not any(_visible(c) for c in text):
         return ""
     return text
 
 
 def _key(text):
     """Vergleichsform: ohne Unterschied zwischen groß/klein und Leerräumen."""
-    return unicodedata.normalize("NFKC", _clean(text)).casefold()
+    text = "".join(c for c in clean_text(text) if unicodedata.category(c) != "Cf")
+    return unicodedata.normalize("NFKC", text).casefold()
 
 
 def _new_id():
@@ -160,6 +166,11 @@ def _is_text(value):
     return isinstance(value, str) and bool(value.strip())
 
 
+def _check_date(text):
+    _require(re.match(r"\d{4}-\d\d-\d\dT\d\d:\d\d", text))
+    datetime.datetime.fromisoformat(text)
+
+
 def _check_people(people):
     _require(isinstance(people, list))
     for person in people:
@@ -173,7 +184,7 @@ def _check_decision(d, people, archived):
     _require(_is_text(d["id"]) and isinstance(d["question"], str))
     _require(type(d["round"]) is int and (d["previous"] is None or isinstance(d["previous"], str)))
     _require(d["scale"] in SCALES and d["visibility"] in VISIBILITIES)
-    datetime.datetime.fromisoformat(d["created"])
+    _check_date(d["created"])
     proposals = d["proposals"]
     _require([v["null"] for v in proposals] == [False] * (len(proposals) - 1) + [True])
     _require(len({v["id"] for v in proposals}) == len(proposals))
@@ -212,9 +223,9 @@ def _check_data(data):
         _check_people(a["absent"])
         _check_decision(a, {p["id"] for p in a["people"]}, True)
         _require(a["status"] in ("done", "continued") and _is_int(a["threshold"], 1, 10))
-        datetime.datetime.fromisoformat(a["closed"])
+        _check_date(a["closed"])
         for entry in a["log"]:
-            datetime.datetime.fromisoformat(entry["date"])
+            _check_date(entry["date"])
             _require(isinstance(entry["name"], str) and isinstance(entry["title"], str)
                      and isinstance(entry["null"], bool)
                      and type(entry["old"]) is int and type(entry["new"]) is int)
@@ -222,7 +233,7 @@ def _check_data(data):
 
 def initials(people):
     """Ein Buchstabe je Person; bei gleicher Initiale zwei Buchstaben des Namens."""
-    first = {p["id"]: p["name"][0].upper() for p in people}
+    first = {p["id"]: next(filter(_visible, p["name"]), "?").upper() for p in people}
     result, used = {}, set()
     for person in people:
         pid, letter = person["id"], first[person["id"]]
@@ -230,7 +241,7 @@ def initials(people):
         if list(first.values()).count(letter) > 1:
             rest = [c.lower() for c in person["name"][1:] if c.isalnum()]
             # Notnagel für Namen wie "A" neben "Aa": Ziffern
-            options = [letter + c for c in rest + list("123456789")]
+            options = [letter + c for c in rest + list("1234567890")]
         result[pid] = next(o for o in options if o.casefold() not in used)
         used.add(result[pid].casefold())
     return result
@@ -291,8 +302,9 @@ class Store:
             # Nicht lesbar heißt nicht kaputt: auf keinen Fall leer starten.
             raise SKError("load_failed", path=self.path) from exc
         try:
-            data = json.loads(raw.decode("utf-8"))
+            data = json.loads(raw.decode("utf-8-sig"))
             _check_data(data)
+            json.dumps(data, ensure_ascii=False).encode("utf-8")    # muss wieder speicherbar sein
             return data
         except (ValueError, KeyError, TypeError, AttributeError, IndexError, RecursionError):
             self.recovered = self._set_aside()
@@ -323,7 +335,7 @@ class Store:
                 file.flush()
                 os.fsync(file.fileno())
             os.replace(temp, self.path)
-        except OSError as exc:
+        except (OSError, ValueError) as exc:
             if temp and os.path.exists(temp):
                 os.unlink(temp)
             raise SKError("save_failed", path=self.path) from exc
@@ -350,7 +362,7 @@ class Store:
         raise SKError("profile_unknown")
 
     def _check_name(self, name, own_id=None):
-        name = _clean(name)
+        name = clean_text(name)
         if not name:
             raise SKError("profile_name_empty")
         if len(name) > MAX_NAME:
@@ -423,7 +435,7 @@ class Store:
 
     @staticmethod
     def _check_question(text):
-        text = _clean(text)
+        text = clean_text(text)
         if len(text) > MAX_QUESTION:
             raise SKError("question_too_long", max=MAX_QUESTION)
         return text
@@ -477,7 +489,7 @@ class Store:
         raise SKError("proposal_unknown")
 
     def _check_title(self, decision, title, own_id=None):
-        title = _clean(title)
+        title = clean_text(title)
         if not title:
             raise SKError("proposal_title_empty")
         if len(title) > MAX_TITLE:
@@ -490,7 +502,7 @@ class Store:
 
     @staticmethod
     def _check_description(text):
-        text = _clean(text)
+        text = clean_text(text)
         if len(text) > MAX_DESCRIPTION:
             raise SKError("description_too_long", max=MAX_DESCRIPTION)
         return text
@@ -681,13 +693,15 @@ class Store:
         elif self._archived(did)["status"] == "continued":
             raise SKError("round_continued")
         old = self._archived(did)
+        known = {p["id"] for p in self._data["profiles"]}
         decision = {
             "id": _new_id(), "question": old["question"], "created": _now(),
             "round": old["round"] + 1, "previous": did, "phase": "collect",
             "scale": old["scale"], "visibility": old["visibility"],
-            "present": [p["id"] for p in old["people"]],
+            "present": [p["id"] for p in old["people"] if p["id"] in known],
             "proposals": [{"id": _new_id(), "title": v["title"], "description": v["description"],
-                           "author": v["author"], "null": v["null"]} for v in old["proposals"]],
+                           "author": v["author"] if v["author"] in known else None,
+                           "null": v["null"]} for v in old["proposals"]],
             "ratings": {}}
         self._data["decisions"].append(decision)
         return decision["id"]

@@ -666,3 +666,48 @@ class DateiPruefungTests(BewertungsBasis):
         with open(self.path, "w", encoding="utf-8") as datei:
             datei.write(gut)
         self.assertIsNone(self.oeffnen().recovered)
+
+
+class RandfallTests(BewertungsBasis):
+    """Randfälle aus der Robustheitsprüfung."""
+
+    def test_kuerzel_auch_ohne_weitere_buchstaben(self):
+        for zeichen in ("😀", "!"):
+            leute = [{"id": str(n), "name": "A" * (zeichen == "!") + zeichen * n} for n in range(1, 11)]
+            self.assertEqual(len(set(sk_engine.initials(leute).values())), 10)
+        self.assertEqual(sk_engine.initials([{"id": "x", "name": "\u200bMia"}]), {"x": "M"})
+
+    def test_unsichtbare_zeichen(self):
+        for leer in ("\u3164", "\u2800", "\u200b \u200d"):
+            self.fehler("profile_name_empty", self.store.add_profile, leer, "#D64545")
+        self.fehler("profile_name_taken", self.store.add_profile, "An\u200bna", "#D64545")
+
+    def schreibe(self, aendern, encoding="utf-8"):
+        with open(self.path, encoding="utf-8") as datei:
+            daten = json.load(datei)
+        aendern(daten)
+        with open(self.path, "w", encoding=encoding) as datei:
+            json.dump(daten, datei)
+        return self.oeffnen()
+
+    def test_datum_und_surrogat_werden_geprueft(self):
+        self.fuellen(SZENARIO_1)
+        self.store.close(self.d)
+        with open(self.path, encoding="utf-8") as datei:
+            gut = datei.read()
+        for feld, wert in (("closed", "2026-12-30"), ("closed", "2026-12-30 10:00:00"), ("question", "\ud83d")):
+            with open(self.path, "w", encoding="utf-8") as datei:
+                datei.write(gut)
+            store = self.schreibe(lambda d: d["archive"][0].update({feld: wert}))
+            self.assertIsNotNone(store.recovered, wert)
+
+    def test_bom_ist_kein_defekt(self):
+        self.assertIsNone(self.schreibe(lambda d: None, "utf-8-sig").recovered)
+
+    def test_neue_runde_ohne_verschwundene_autorin(self):
+        self.fuellen(SZENARIO_1)
+        aid = self.store.close(self.d)
+        self.store = self.schreibe(lambda d: d["archive"][0]["proposals"][0].update(author="weg"))
+        neu = self.store.new_round(aid)
+        self.assertIsNone(self.store.decision(neu)["proposals"][0]["author"])
+        self.assertIsNone(self.oeffnen().recovered)
