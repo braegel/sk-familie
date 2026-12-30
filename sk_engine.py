@@ -173,6 +173,41 @@ def _check_data(data):
     _check_people(data["profiles"])
 
 
+def _evaluate(decision, people, absent, threshold, ratings, final):
+    """Rechnet Summen, Ränge und Gewinner aus.
+
+    rows:   je Vorschlag id, title, description, null, values {person: Wert|None},
+            sum, rank (beide None, solange Werte fehlen), winner, strong [person]
+    strong: große Widerstände {proposal, title, null, person, name, value},
+            Gewinner zuerst
+    `final` ist nur wahr, wenn es Gewinner geben darf.
+    """
+    limit = SCALES["quick"] if decision["scale"] == "quick" else threshold
+    rows = []
+    for proposal in decision["proposals"]:
+        values = {p["id"]: ratings.get(p["id"], {}).get(proposal["id"]) for p in people}
+        full = bool(values) and None not in values.values()
+        rows.append({
+            "id": proposal["id"], "title": proposal["title"],
+            "description": proposal["description"], "null": proposal["null"],
+            "values": values, "sum": sum(values.values()) if full else None, "rank": None,
+            "winner": False,
+            "strong": [pid for pid, v in values.items() if v is not None and v >= limit]})
+    sums = [row["sum"] for row in rows if row["sum"] is not None]
+    for row in rows:
+        if row["sum"] is not None:
+            row["rank"] = 1 + sum(1 for s in sums if s < row["sum"])
+            row["winner"] = final and row["rank"] == 1
+    names = {p["id"]: p["name"] for p in people}
+    # sorted ist stabil: innerhalb der Gruppen bleibt die Reihenfolge der Vorschläge
+    strong = [{"proposal": row["id"], "title": row["title"], "null": row["null"],
+               "person": pid, "name": names[pid], "value": row["values"][pid]}
+              for row in sorted(rows, key=lambda r: not r["winner"]) for pid in row["strong"]]
+    return {"complete": final, "scale": decision["scale"], "threshold": threshold,
+            "people": people, "absent": absent, "rows": rows, "strong": strong,
+            "winners": [row["id"] for row in rows if row["winner"]]}
+
+
 class Store:
     """Alle Daten einer Familie."""
 
@@ -485,3 +520,14 @@ class Store:
                 "open": open_, "next": open_[0] if open_ else None,
                 "rated": sum(rated.values()), "total": count * len(rated),
                 "complete": decision["phase"] == "rate" and not open_}
+
+    # ---- Auswerten -------------------------------------------------------
+    def evaluate(self, did):
+        """Ergebnis oder Zwischenstand; bei "verdeckt" ohne Werte, bis alle fertig sind."""
+        decision = self._decision(did)
+        complete = self.progress(did)["complete"]
+        people = [p for p in self.profiles() if p["id"] in decision["present"]]
+        absent = [p for p in self.profiles() if p["id"] not in decision["present"]]
+        reveal = complete or decision["visibility"] == "live"
+        return _evaluate(decision, people, absent, self._data["settings"]["threshold"],
+                         decision["ratings"] if reveal else {}, complete)

@@ -369,3 +369,74 @@ class AnwesenheitsTests(BewertungsBasis):
         self.store.set_present(self.d, self.p["Mia"], False)
         self.fehler("too_few_present", self.store.set_present, self.d, self.p["Ben"], False)
         self.assertEqual(len(self.store.decision(self.d)["present"]), 2)
+
+
+class AuswertungsTests(BewertungsBasis):
+    def zeilen(self, e):
+        return {z["title"]: z for z in e["rows"]}
+
+    def test_szenario_1_summe_rang_gleichstand(self):
+        self.fuellen(SZENARIO_1)
+        e = self.store.evaluate(self.d)
+        z = self.zeilen(e)
+        self.assertTrue(e["complete"])
+        self.assertEqual({t: (x["sum"], x["rank"]) for t, x in z.items()},
+                         {"Schwimmbad": (2, 1), "Wandern": (4, 4), "Kino": (2, 1), "": (3, 3)})
+        self.assertEqual(e["winners"], [self.v("Schwimmbad"), self.v("Kino")])
+        self.assertEqual([(s["title"], s["name"], s["value"]) for s in e["strong"]],
+                         [("Schwimmbad", "Ben", 2), ("Wandern", "Mia", 2)])
+
+    def test_abwesende_haben_nicht_abgestimmt(self):
+        self.fuellen(SZENARIO_1)
+        e = self.store.evaluate(self.d)
+        self.assertEqual([p["name"] for p in e["absent"]], ["Tom"])
+        self.assertEqual([p["name"] for p in e["people"]], ["Anna", "Ben", "Mia"])
+        self.assertNotIn(self.p["Tom"], e["rows"][0]["values"])
+
+    def test_szenario_2_grosser_widerstand_ab_schwelle(self):
+        d = self.anlegen("exact", "live")
+        self.fuellen(SZENARIO_2, d)
+        e = self.store.evaluate(d)
+        self.assertEqual({t: (x["sum"], x["rank"]) for t, x in self.zeilen(e).items()},
+                         {"Schwimmbad": (10, 2), "Wandern": (15, 3), "Kino": (9, 1), "": (16, 4)})
+        self.assertEqual([(s["title"], s["name"]) for s in e["strong"]],
+                         [("Schwimmbad", "Ben"), ("Wandern", "Mia")])
+        self.store.update_settings(threshold=10)
+        self.assertEqual(self.store.evaluate(d)["strong"], [])
+
+    def test_gewinner_steht_bei_nachfragen_zuerst(self):
+        self.fuellen({"Schwimmbad": (2, 2, 2), "Wandern": (1, 1, 1), "Kino": (0, 0, 2), "": (2, 0, 1)})
+        self.assertEqual([s["title"] for s in self.store.evaluate(self.d)["strong"]][0], "Kino")
+
+    def test_schwelle_gilt_nicht_fuer_schnell(self):
+        self.store.update_settings(threshold=1)
+        self.fuellen(SZENARIO_1)
+        self.assertEqual(len(self.store.evaluate(self.d)["strong"]), 2)
+
+    def test_verdeckt_bis_alle_fertig(self):
+        self.fuellen(SZENARIO_1, wer=("Anna", "Ben"))
+        for name in ("Schwimmbad", "Wandern", "Kino"):
+            self.store.rate(self.d, self.p["Mia"], self.v(name), 0)
+        e = self.store.evaluate(self.d)
+        self.assertFalse(e["complete"])
+        for z in e["rows"]:
+            self.assertEqual(set(z["values"].values()), {None})
+            self.assertEqual((z["sum"], z["rank"], z["winner"]), (None, None, False))
+        self.assertEqual((e["strong"], e["winners"]), ([], []))
+        self.store.rate(self.d, self.p["Mia"], self.v(""), 0)
+        self.assertEqual(self.zeilen(self.store.evaluate(self.d))["Schwimmbad"]["values"][self.p["Ben"]], 2)
+
+    def test_live_zwischenstand_ohne_summe_und_rang(self):
+        d = self.anlegen("exact", "live")
+        for name in ("Anna", "Ben", "Mia"):
+            self.store.rate(d, self.p[name], self.v("Wandern", d), 5)
+        self.store.rate(d, self.p["Anna"], self.v("Kino", d), 0)
+        z = self.zeilen(self.store.evaluate(d))
+        self.assertEqual(z["Kino"]["values"], {self.p["Anna"]: 0, self.p["Ben"]: None, self.p["Mia"]: None})
+        self.assertEqual((z["Kino"]["sum"], z["Kino"]["rank"]), (None, None))
+        self.assertEqual((z["Wandern"]["sum"], z["Wandern"]["rank"]), (15, 1))
+        self.assertEqual(self.store.evaluate(d)["winners"], [], "Gewinner erst am Ende")
+
+    def test_nicht_auswertbar_beim_sammeln(self):
+        d = self.anlegen(start=False)
+        self.assertFalse(self.store.evaluate(d)["complete"])
