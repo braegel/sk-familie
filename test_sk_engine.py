@@ -517,3 +517,40 @@ class ArchivTests(BewertungsBasis):
 
     def test_unbekannt(self):
         self.fehler("decision_unknown", self.store.archived, "x")
+
+
+class NeueRundeTests(BewertungsBasis):
+    def pruefe_runde(self, neu, alt):
+        d = self.store.decision(neu)
+        self.assertEqual((d["phase"], d["ratings"], d["round"], d["previous"]), ("collect", {}, 2, alt))
+        self.assertEqual(d["question"], "Was machen wir am Samstag?")
+        self.assertEqual(d["present"], [self.p[n] for n in ("Anna", "Ben", "Mia")])
+        self.assertEqual([v["title"] for v in d["proposals"]], ["Schwimmbad", "Wandern", "Kino", ""])
+        self.assertTrue(d["proposals"][-1]["null"])
+        return d
+
+    def test_aus_offenem_ergebnis_wird_weitergefuehrt(self):
+        d = self.anlegen("exact", "live")
+        self.fuellen(SZENARIO_2, d)
+        neu = self.store.new_round(d)
+        runde = self.pruefe_runde(neu, d)
+        self.assertEqual((runde["scale"], runde["visibility"]), ("exact", "live"))
+        self.assertEqual(self.store.archived(d)["status"], "continued")
+        e = self.store.evaluate_archived(d)
+        self.assertEqual((e["winners"], [z["rank"] for z in e["rows"]]), ([], [None] * 4))
+        self.assertEqual(e["rows"][0]["sum"], 10)
+        self.store.update_proposal(neu, self.v("Schwimmbad", neu), title="Schwimmbad, nur eine Stunde")
+        self.assertEqual(self.store.archived(d)["proposals"][0]["title"], "Schwimmbad")
+
+    def test_aus_archiv_bleibt_abgeschlossen(self):
+        self.fuellen(SZENARIO_1)
+        aid = self.store.close(self.d)
+        self.pruefe_runde(self.store.new_round(aid), aid)
+        self.assertEqual(self.store.archived(aid)["status"], "done")
+        self.assertEqual(len(self.store.evaluate_archived(aid)["winners"]), 2)
+
+    def test_nicht_vor_dem_ergebnis_und_nicht_aus_weitergefuehrter(self):
+        self.fehler("not_complete", self.store.new_round, self.d)
+        self.fuellen(SZENARIO_1)
+        self.store.new_round(self.d)
+        self.fehler("round_continued", self.store.new_round, self.d)

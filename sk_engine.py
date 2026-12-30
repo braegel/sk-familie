@@ -581,8 +581,13 @@ class Store:
     def evaluate_archived(self, aid):
         """Rechnet ausschließlich mit den damals gespeicherten Angaben."""
         snapshot = self.archived(aid)
-        return _evaluate(snapshot, snapshot["people"], snapshot["absent"],
-                         snapshot["threshold"], snapshot["ratings"], True)
+        done = snapshot["status"] == "done"
+        result = _evaluate(snapshot, snapshot["people"], snapshot["absent"],
+                           snapshot["threshold"], snapshot["ratings"], done)
+        if not done:                    # weitergeführt: Summen ja, Rang und Gewinner nein
+            for row in result["rows"]:
+                row["rank"] = None
+        return result
 
     def _move_to_archive(self, did, status):
         if not self.progress(did)["complete"]:
@@ -604,3 +609,22 @@ class Store:
     @_change
     def close(self, did):
         return self._move_to_archive(did, "done")
+
+    @_change
+    def new_round(self, did):
+        """Neue Entscheidung in der Sammelphase mit allem außer den Bewertungen."""
+        if any(d["id"] == did for d in self._data["decisions"]):
+            self._move_to_archive(did, "continued")
+        elif self._archived(did)["status"] == "continued":
+            raise SKError("round_continued")
+        old = self._archived(did)
+        decision = {
+            "id": _new_id(), "question": old["question"], "created": _now(),
+            "round": old["round"] + 1, "previous": did, "phase": "collect",
+            "scale": old["scale"], "visibility": old["visibility"],
+            "present": [p["id"] for p in old["people"]],
+            "proposals": [{"id": _new_id(), "title": v["title"], "description": v["description"],
+                           "author": v["author"], "null": v["null"]} for v in old["proposals"]],
+            "ratings": {}}
+        self._data["decisions"].append(decision)
+        return decision["id"]
