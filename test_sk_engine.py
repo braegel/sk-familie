@@ -68,3 +68,62 @@ class ProfilTests(Basis):
     def test_rueckgaben_sind_kopien(self):
         self.store.profiles()[0]["name"] = "Kaputt"
         self.assertEqual(self.store.profiles()[0]["name"], "Anna")
+
+
+class SpeicherTests(Basis):
+    def test_roundtrip(self):
+        self.store.add_profile("Jörg 🍕", "#D64545")
+        self.assertEqual(self.oeffnen().profiles(), self.store.profiles())
+        with open(self.path, encoding="utf-8") as datei:
+            roh = datei.read()
+        self.assertIn("Jörg 🍕", roh)
+        self.assertEqual(json.loads(roh)["schema_version"], sk_engine.SCHEMA_VERSION)
+
+    def test_pfad_aus_umgebung(self):
+        ziel = os.path.join(os.path.dirname(self.path), "andere.json")
+        with mock.patch.dict(os.environ, {"SK_FAMILY_DATA": ziel}):
+            Store().add_profile("Uli", "#D64545")
+        self.assertTrue(os.path.exists(ziel))
+        with mock.patch.dict(os.environ):
+            os.environ.pop("SK_FAMILY_DATA", None)
+            self.assertEqual(sk_engine.default_path(), os.path.join(
+                os.path.expanduser("~"), ".sk_family", "data.json"))
+
+    def test_atomar_alte_datei_bleibt_bei_fehler(self):
+        with open(self.path, "rb") as datei:
+            vorher = datei.read()
+        with mock.patch("sk_engine.os.replace", side_effect=OSError("voll")):
+            self.fehler("save_failed", self.store.add_profile, "Neu", "#D64545")
+        with open(self.path, "rb") as datei:
+            self.assertEqual(datei.read(), vorher)
+        self.assertEqual(os.listdir(os.path.dirname(self.path)), ["data.json"])
+        self.assertEqual(len(self.store.profiles()), 4, "Speicherstand muss zurückgerollt sein")
+
+    def test_temp_datei_liegt_im_selben_ordner(self):
+        with mock.patch("sk_engine.os.replace", wraps=os.replace) as ersetzen:
+            self.store.add_profile("Neu", "#D64545")
+        quelle, ziel = ersetzen.call_args[0]
+        self.assertEqual(os.path.dirname(quelle), os.path.dirname(ziel))
+
+    def test_beschaedigte_datei_wird_gesichert(self):
+        kaputt = [b"{kein json", b"\xff\xfe\x00", b"[]", b"null", b"", b'{"schema_version": 1}',
+                  b'{"schema_version": 99, "profiles": []}', b"[" * 200000]
+        for inhalt in kaputt:
+            with self.subTest(inhalt=inhalt[:20]):
+                with open(self.path, "wb") as datei:
+                    datei.write(inhalt)
+                store = self.oeffnen()
+                self.assertEqual(store.profiles(), [])
+                self.assertIn("data.json.defekt-", store.recovered)
+                with open(store.recovered, "rb") as datei:
+                    self.assertEqual(datei.read(), inhalt)
+        reste = [n for n in os.listdir(os.path.dirname(self.path)) if "defekt" in n]
+        self.assertEqual(len(reste), len(kaputt), "keine Sicherung darf eine andere ersetzen")
+
+    def test_unlesbare_datei_gilt_nicht_als_defekt(self):
+        with mock.patch("sk_engine.open", side_effect=PermissionError, create=True):
+            self.fehler("load_failed", self.oeffnen)
+        self.assertEqual(len(self.oeffnen().profiles()), 4)
+
+    def test_neue_datei_ist_kein_defekt(self):
+        self.assertIsNone(self.oeffnen().recovered)

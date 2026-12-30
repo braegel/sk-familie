@@ -53,12 +53,16 @@ Store(path=None, reserved_titles=())
     correct(id, {person: {vorschlag: wert}})     -> Anzahl echter Änderungen
 """
 import copy
+import datetime
 import functools
+import json
 import os
 import re
+import tempfile
 import unicodedata
 import uuid
 
+SCHEMA_VERSION = 1
 MIN_PEOPLE, MAX_PEOPLE = 2, 10
 MAX_NAME = 20
 
@@ -113,21 +117,95 @@ def _change(method):
     return wrapper
 
 
+def default_path():
+    """Speicherort: Umgebungsvariable oder Ordner im Benutzerverzeichnis."""
+    return os.environ.get("SK_FAMILY_DATA") or os.path.join(
+        os.path.expanduser("~"), ".sk_family", "data.json")
+
+
+def _now():
+    return datetime.datetime.now().isoformat(timespec="seconds")
+
+
 def _empty_data():
-    return {"profiles": []}
+    return {"schema_version": SCHEMA_VERSION, "profiles": []}
+
+
+def _require(condition):
+    if not condition:
+        raise ValueError("Datei hat nicht den erwarteten Aufbau")
+
+
+def _check_people(people):
+    _require(isinstance(people, list))
+    for person in people:
+        _require(isinstance(person["id"], str) and isinstance(person["name"], str)
+                 and re.fullmatch(r"#[0-9A-F]{6}", person["color"]))
+    _require(len({p["id"] for p in people}) == len(people))
+
+
+def _check_data(data):
+    """Prüft den Aufbau der geladenen Datei; wirft bei jeder Abweichung."""
+    _require(isinstance(data, dict) and data["schema_version"] == SCHEMA_VERSION)
+    _check_people(data["profiles"])
 
 
 class Store:
     """Alle Daten einer Familie."""
 
     def __init__(self, path=None, reserved_titles=()):
-        self.path = path
+        self.path = os.path.realpath(path or default_path())
         self._reserved = {_key(t) for t in reserved_titles}
         self.recovered = None
-        self._data = _empty_data()
+        self._data = self._load()
+
+    # ---- Datei -----------------------------------------------------------
+    def _load(self):
+        try:
+            with open(self.path, "rb") as file:
+                raw = file.read()
+        except FileNotFoundError:
+            return _empty_data()
+        except OSError as exc:
+            # Nicht lesbar heißt nicht kaputt: auf keinen Fall leer starten.
+            raise SKError("load_failed", path=self.path) from exc
+        try:
+            data = json.loads(raw.decode("utf-8"))
+            _check_data(data)
+            return data
+        except (ValueError, KeyError, TypeError, AttributeError, IndexError, RecursionError):
+            self.recovered = self._set_aside()
+            return _empty_data()
+
+    def _set_aside(self):
+        """Benennt die defekte Datei um, ohne eine ältere Sicherung zu ersetzen."""
+        stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+        base = target = "%s.defekt-%s" % (self.path, stamp)
+        number = 1
+        while os.path.exists(target):
+            number += 1
+            target = "%s-%d" % (base, number)
+        try:
+            os.rename(self.path, target)
+        except OSError as exc:
+            raise SKError("load_failed", path=self.path) from exc
+        return target
 
     def _save(self):
-        pass
+        folder = os.path.dirname(self.path)
+        temp = None
+        try:
+            os.makedirs(folder, exist_ok=True)
+            handle, temp = tempfile.mkstemp(dir=folder, prefix=".data-", suffix=".tmp")
+            with os.fdopen(handle, "w", encoding="utf-8") as file:
+                json.dump(self._data, file, ensure_ascii=False, indent=1)
+                file.flush()
+                os.fsync(file.fileno())
+            os.replace(temp, self.path)
+        except OSError as exc:
+            if temp and os.path.exists(temp):
+                os.unlink(temp)
+            raise SKError("save_failed", path=self.path) from exc
 
     # ---- Profile ---------------------------------------------------------
     def profiles(self):
