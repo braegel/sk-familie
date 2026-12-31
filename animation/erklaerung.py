@@ -1,4 +1,4 @@
-"""Zeichnet die Erklär-Animation (DE und EN). Nur zum Neuerzeugen nötig, nicht für die App.
+"""Zeichnet die Erklär-Animationen (DE und EN). Nur zum Neuerzeugen nötig, nicht für die App.
 
 Aufruf auf einem Mac mit Pillow und ffmpeg: python animation/erklaerung.py [Ordner für Einzelbilder]
 """
@@ -22,7 +22,14 @@ TEXTE = {
         regel="Jeder legt Steine.", steine=["Ist okay\nfür mich", "Stört mich\netwas", "Will ich\ngar nicht"],
         kein="kein Stein", dran="{} legt Steine",
         gewinnt="Der kleinste Haufen gewinnt!", fazit="Kino stört uns am wenigsten.",
-        frag1="Ben will gar nicht ins Schwimmbad.", frag2="Fragt nach: Was müsste anders sein?"),
+        frag1="Ben will gar nicht ins Schwimmbad.", frag2="Fragt nach: Was müsste anders sein?",
+        k_titel="Nur ein Vorschlag? Fragt alle!", k_alt="Beim Essen sind\ndie Handys weg.",
+        k_neu="Beim Essen sind die Handys weg,\naußer Oma ruft an.",
+        k_nicht="Nicht: Ist das dein Liebling?", k_sondern="Sondern: Kannst du damit leben?",
+        k_reihum="Alle antworten, erst mal geheim.", k_zeigen="Dann schaut ihr zusammen.",
+        ja="Ja", nein="Nein", k_grund="„Oma ruft da immer an.“",
+        k_aendern="Ein Nein? Ändert den Vorschlag!", k_nochmal="Fragt noch einmal.",
+        k_alle="Alle können damit leben!", k_spaeter="Und in 4 Wochen:", k_passt="Passt das noch für alle?"),
     "en": dict(
         frage="What shall we do on Saturday?", ideen=["Swimming", "Cinema", "Everything\nstays as it is"],
         nicht="Not: What is the most fun?", sondern="But: What bothers us the least?",
@@ -30,7 +37,14 @@ TEXTE = {
         steine=["Fine\nwith me", "Bothers me\na bit", "I really don't\nwant this"],
         kein="no stone", dran="{} puts down stones",
         gewinnt="The smallest pile wins!", fazit="Cinema bothers us the least.",
-        frag1="Ben really doesn't want to go swimming.", frag2="Ask: What would have to change?"),
+        frag1="Ben really doesn't want to go swimming.", frag2="Ask: What would have to change?",
+        k_titel="Just one proposal? Ask everyone!", k_alt="No phones\nat dinner.",
+        k_neu="No phones at dinner,\nunless Grandma calls.",
+        k_nicht="Not: Is this your favorite?", k_sondern="But: Can you live with it?",
+        k_reihum="Everyone answers, secretly at first.", k_zeigen="Then you look together.",
+        ja="Yes", nein="No", k_grund="“Grandma always calls then.”",
+        k_aendern="A no? Change the proposal!", k_nochmal="Ask again.",
+        k_alle="Everyone can live with it!", k_spaeter="And in 4 weeks:", k_passt="Does this still work for everyone?"),
 }
 FONT = "/System/Library/Fonts/Avenir Next.ttc"
 
@@ -182,14 +196,87 @@ SZENEN = [(szene_frage, 3.2), (szene_prinzip, 4.0), (szene_regel, 4.6), (szene_l
           (szene_legen(1), 2.7), (szene_legen(2), 2.7), (szene_ergebnis, 4.2), (szene_nachfragen, 4.4)]
 
 
+# -- Zweiter Film: Alle fragen (Konsent)
+def vorschlag(b, text, y=200, da=1.0, gut=False):
+    if da > 0:
+        b.karte(480, y + 30 * (1 - da), 620, 120, "#E7F4EB" if gut else CARD, GREEN if gut else LINE, 5 if gut else 2)
+        b.text(480, y + 30 * (1 - da), text, 30)
+
+
+def antworten(b, x, offen, wer=None, werte=(True, False, True), y=430):
+    """Je Person eine Karte: leer, verdeckt (Haken) oder aufgedeckt. `offen`: Zahl der Antworten oder "alle"."""
+    for i, sp in enumerate(SPALTEN):
+        b.person(sp, y - 95, i, i == wer)
+        if offen == "alle":
+            b.karte(sp, y, 200, 84, GREEN if werte[i] else RED, INK, 2)
+            b.text(sp, y, x["ja" if werte[i] else "nein"], 36, INK if werte[i] else "white")
+        else:
+            b.karte(sp, y, 200, 84, "#D8CDB4" if i < offen else CARD, INK if i < offen else LINE, 2)
+            if i < offen:
+                b.text(sp, y, "?", 40)
+
+
+def k_vorschlag(b, t, x):
+    b.text(480, 80, x["k_titel"], 42, da=weich(t / .4))
+    vorschlag(b, x["k_alt"], da=weich((t - .9) / .4))
+
+
+def k_prinzip(b, t, x):
+    k_vorschlag(b, 9, x)
+    b.text(480, 370, x["k_nicht"], 34, MUTED, da=weich(t / .4))
+    b.text(480, 450, x["k_sondern"], 42, da=weich((t - 1.3) / .4))
+
+
+def k_fragen(b, t, x):
+    b.text(480, 80, x["k_reihum"], 38)
+    vorschlag(b, x["k_alt"])
+    n = min(3, int(max(0, t - .4) / .8))
+    antworten(b, x, n, n if n < 3 else None)
+
+
+def k_zeigen(b, t, x):
+    b.text(480, 80, x["k_zeigen"], 38)
+    vorschlag(b, x["k_alt"])
+    antworten(b, x, "alle" if t > .6 else 3)
+    b.text(480, 530, x["k_grund"], 32, da=weich((t - 1.3) / .4))
+
+
+def k_aendern(b, t, x):
+    b.text(480, 80, x["k_aendern"], 40, da=weich(t / .4))
+    b.text(480, 200, x["k_alt"].replace("\n", " "), 28, MUTED)
+    laenge = 300 * weich((t - .8) / .5)
+    if laenge:
+        b.d.line([((480 - laenge) * Z, 200 * Z), ((480 + laenge) * Z, 200 * Z)], fill=RED, width=5 * Z)
+    vorschlag(b, x["k_neu"], 350, da=weich((t - 1.6) / .4))
+
+
+def k_nochmal(b, t, x):
+    b.text(480, 80, x["k_nochmal"], 40)
+    vorschlag(b, x["k_neu"])
+    n = min(3, int(max(0, t - .3) / .5))
+    antworten(b, x, n if t < 2.3 else "alle", n if n < 3 else None, (True, True, True))
+
+
+def k_fertig(b, t, x):
+    b.text(480, 80, x["k_alle"], 44, DARKGREEN, da=weich(t / .4))
+    vorschlag(b, x["k_neu"], gut=True)
+    b.text(480, 390, x["k_spaeter"], 32, MUTED, da=weich((t - 1.8) / .4))
+    b.text(480, 460, x["k_passt"], 42, da=weich((t - 2.2) / .4))
+
+
+FILME = {"so-gehts": SZENEN, "alle-fragen": [
+    (k_vorschlag, 3.2), (k_prinzip, 4.0), (k_fragen, 3.6), (k_zeigen, 4.4), (k_aendern, 5.0), (k_nochmal, 3.8),
+    (k_fertig, 5.2)]}
+
+
 def main():
     ziel = os.path.dirname(os.path.abspath(__file__))
-    for sprache, texte in TEXTE.items():
+    for film, sprache, texte in [(f, s, t) for f in FILME for s, t in TEXTE.items()]:
         with tempfile.TemporaryDirectory() as tmp:
-            ordner = os.path.join(sys.argv[1], sprache) if len(sys.argv) > 1 else tmp
+            ordner = os.path.join(sys.argv[1], film, sprache) if len(sys.argv) > 1 else tmp
             os.makedirs(ordner, exist_ok=True)
             nr = 0
-            for szene, dauer in SZENEN:
+            for szene, dauer in FILME[film]:
                 for i in range(round(dauer * FPS)):
                     b = Bild()
                     szene(b, i / FPS, texte)
@@ -197,13 +284,13 @@ def main():
                     nr += 1
             quelle = ["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS), "-i",
                       os.path.join(ordner, "%04d.png")]
-            name = os.path.join(ziel, "so-gehts-" + sprache)
+            name = os.path.join(ziel, film + "-" + sprache)
             subprocess.run(quelle + ["-vf", "scale=800:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96"
                                      ":stats_mode=full[p];[b][p]paletteuse=dither=none:diff_mode=rectangle",
                                      name + ".gif"], check=True)
             subprocess.run(quelle + ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", "-movflags",
                                      "+faststart", name + ".mp4"], check=True)
-            print(sprache, nr / FPS, "Sekunden")
+            print(film, sprache, nr / FPS, "Sekunden")
 
 
 if __name__ == "__main__":

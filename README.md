@@ -76,6 +76,10 @@ jede Person auf „Kannst du damit leben?“ mit „Ja“ oder „Nein, weil …
 Gründe gezeigt. Dann passt ihr den Vorschlag an und fragt noch einmal, bis niemand mehr Nein sagt. Auf Wunsch
 fragt die App nach 1 Woche, 4 Wochen oder 3 Monaten auf der Startseite, ob es noch passt.
 
+![Alle fragen: Bei einem Nein ändert ihr den Vorschlag, bis alle damit leben können](animation/alle-fragen-de.gif)
+
+*[In English](animation/alle-fragen-en.gif)*
+
 Auch nach „Steine legen“ könnt ihr beim Ergebnis noch „Können alle damit leben?“ antippen.
 
 Unter „Mehr Optionen“ gibt es die genaue Skala von 0 bis 10 und die sofort sichtbaren Zahlen.

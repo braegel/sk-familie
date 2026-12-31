@@ -742,7 +742,9 @@ class Scroll(tk.Frame):
         self.columnconfigure(1, minsize=self.BAR)
         self.rowconfigure(0, weight=1)
         self.inner = tk.Frame(self.canvas, bg=BG)
-        self.item = self.canvas.create_window(0, 0, window=self.inner, anchor="nw")
+        # Gleich die richtige Breite: Sonst macht ein langer Text die Seite anfangs breiter als das Fenster
+        width = max(200, min(master.winfo_width() - self.BAR - 24, self.MAX_WIDTH))
+        self.item = self.canvas.create_window(0, 0, window=self.inner, anchor="nw", width=width)
         self.canvas.bind("<Configure>", self._resize)
         self.inner.bind("<Configure>", self._update)
 
@@ -1462,7 +1464,9 @@ class App:
         def toggle(pid):
             if self.change(lambda d: self.store.set_present(d, pid, pid not in here)):
                 self.draw_present()
-        self.person_buttons(self.people_box, people, here, toggle, width=158 if len(people) > 5 else 324)
+        # Zwei Spalten nur, wenn alle Namen ganz hineinpassen; wie breit sie sind, hängt vom System ab
+        fits = all(font(14, True).measure(p["name"]) <= 158 - 64 for p in people)
+        self.person_buttons(self.people_box, people, here, toggle, width=158 if len(people) > 5 and fits else 324)
 
     def person_buttons(self, master, people, here, command, width):
         letters = initials(self.store.profiles())
