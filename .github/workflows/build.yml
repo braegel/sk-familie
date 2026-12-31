@@ -86,6 +86,7 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           path: paket
@@ -94,6 +95,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          cp docs/index.html paket/SK-Familie.html
           (cd paket && sha256sum -- * > SHA256SUMS.txt)
           # Gibt es das Release schon (etwa mit einer von Hand gebauten Mac-Version), kommt der Rest dazu
           if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
